@@ -124,6 +124,26 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(
 .addv input{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 10px;font-size:16px}
 .addv button{min-height:44px;border:0;border-radius:12px;background:var(--pine);color:#fff;font-weight:800;padding:8px 16px}
 .hint{font-size:13px;color:var(--soft)}
+.fadd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:18px}
+.fadd label{font-family:Fredoka;font-size:22px;font-weight:600}
+.frow{display:flex;gap:8px;flex-wrap:wrap}
+.frow input{flex:1 1 220px;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;font-size:16px}
+.btn{min-height:44px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:800;padding:8px 18px}
+.btn.alt{background:var(--chip);color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:default}
+.choices{display:grid;gap:8px;margin:14px 0 10px}
+.ch{display:block;text-align:start;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;width:100%}
+.ch[aria-pressed=true]{border-color:var(--pine);background:color-mix(in srgb,var(--pine) 10%,var(--bg))}
+.ch b{font-size:16px}.ch span{display:block;font-size:14px;color:var(--soft)}
+.fmsg{font-size:14px;color:var(--soft);margin-top:8px;min-height:1.2em}
+.pic.pst img.bgb{position:absolute;inset:0;filter:blur(14px) brightness(.7);transform:scale(1.2)}
+.pic.pst img.fg{position:relative;object-fit:contain}
+.ph{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,var(--band),#7a1424);color:#fff;font-family:Fredoka;font-size:18px;text-align:center;padding:12px}
+.ph small{display:block;font-family:Nunito;font-size:13px;opacity:.85}
+.tk.favc .stub{background:var(--pine)}
+.dh.favc{background:var(--pine)}
+.dpic.pst{object-fit:contain;background:#111}
+.rm{border:0;background:none;color:var(--red);font-weight:800;min-height:44px;padding:0;justify-self:start}
 .saved{font-size:13px;color:var(--pine);font-weight:700;min-height:1.2em}
 @media(max-width:600px){.hero{grid-template-columns:1fr;justify-items:start}.mascot{width:96px;position:absolute;top:10px;right:8px}.hero h1,.hero .sub{padding-inline-end:110px}.hero .sub{padding-inline-end:0}.hero h1{padding-inline-end:120px}.stats{display:grid;grid-template-columns:1fr 1fr;width:100%}.stat{font-size:13px;line-height:1.25}.stat b{font-size:22px;display:block}}
 </style>
@@ -165,6 +185,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(
   <div class="tabs" role="group" aria-label="List">
     <button id="tNice" aria-pressed="true">Nice list (37)</button>
     <button id="tBad" class="naughty" aria-pressed="false">Naughty list (5)</button>
+    <button id="tFav" aria-pressed="false">Favourites</button>
   </div>
   <select id="fil" aria-label="Show">
     <option value="all">Show all</option>
@@ -188,6 +209,12 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(
 <main class="band">
   <div class="mode" id="mode"></div>
   <p class="intro" id="intro"></p>
+  <section class="fadd" id="favAdd" hidden>
+    <form id="fForm" autocomplete="off"><label for="fQ">Add a favourite</label>
+      <p class="hint" style="margin:2px 0 10px">Type the name, roughly is fine. Pick the right film from the list and its details and poster are fetched from Rotten Tomatoes.</p>
+      <div class="frow"><input id="fQ" maxlength="120" placeholder="e.g. jingle all the way, polar express…"><button class="btn" id="fGo">Find it</button></div></form>
+    <div id="fRes"></div><div class="fmsg" id="fMsg" role="status"></div>
+  </section>
   <div class="grid" id="grid"></div>
   <p class="note">The film list and where-to-watch details come from the critics' "best Christmas films of all time (and the five worst)" list, updated December 2026; streaming availability changes, so check before movie night. IMDb ratings come from IMDb's published ratings data and critics' and audience scores from Rotten Tomatoes, both checked on 6 December 2026; tap a score to open that site. Private notes are stored in your own space, which nobody else on this page can read, the page owner included.</p>
 </main>
@@ -247,7 +274,10 @@ const RAT={"shop":["tt0033045",8.0,45428,"the_shop_around_the_corner",99,91],"st
 const TOM=v=>v>=60?'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9.5" r="6" fill="#fa320a"/><path d="M5 4.5q3-2 6 0-1.5 1.6-3 1.1Q6.5 6 5 4.5z" fill="#00912d"/></svg>':'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.6 3.4 3.7-1-1.6 3.4 3 2.2-3.7.5.4 3.7L8 12l-3.4 2.2.4-3.7-3.7-.5 3-2.2-1.6-3.4 3.7 1z" fill="#0ac855"/></svg>';
 const POP=v=>`<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="5" r="2.6" fill="${v>=60?"#ffe9b8":"#cfd6d2"}"/><circle cx="8" cy="4" r="2.8" fill="${v>=60?"#ffe9b8":"#cfd6d2"}"/><circle cx="11" cy="5" r="2.6" fill="${v>=60?"#ffe9b8":"#cfd6d2"}"/><path d="M3 6.5h10l-1.4 8H4.4z" fill="${v>=60?"#fa320a":"#7d8a84"}"/><path d="M6.3 6.5h1.4v8H6.6zM9.6 6.5h1.4l-.3 8H9.4z" fill="#fff"/></svg>`;
 const kfmt=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"m":n>=1e3?Math.round(n/1e3)+"k":String(n);
-function rates(f,full){const r=RAT[f.id];if(!r)return"";const [tt,im,votes,slug,c,a]=r;
+function rates(f,full){
+  if(f.fav){const r=f.rt;if(!r||!r.slug)return"";const u=`https://www.rottentomatoes.com/m/${encodeURIComponent(r.slug)}`;
+    return `<div class="rates">${Number.isFinite(r.critics)?`<a class="rb" href="${u}" target="_blank" rel="noopener" title="Rotten Tomatoes critics">${TOM(r.critics)}<b>${r.critics}%</b>${full?"<small>critics</small>":""}</a>`:""}${Number.isFinite(r.audience)?`<a class="rb" href="${u}" target="_blank" rel="noopener" title="Rotten Tomatoes audience">${POP(r.audience)}<b>${r.audience}%</b>${full?"<small>audience</small>":""}</a>`:""}${full?`<a class="rb" href="${u}" target="_blank" rel="noopener">Rotten Tomatoes page ›</a>`:""}</div>`}
+  const r=RAT[f.id];if(!r)return"";const [tt,im,votes,slug,c,a]=r;
   return `<div class="rates"><a class="rb imdb" href="https://www.imdb.com/title/${tt}/" target="_blank" rel="noopener" title="IMDb user rating, ${votes.toLocaleString()} votes"><i>IMDb</i><b>${im.toFixed(1)}</b>${full?`<small>/10 · ${kfmt(votes)} votes</small>`:""}</a><a class="rb" href="https://www.rottentomatoes.com/m/${slug}" target="_blank" rel="noopener" title="Rotten Tomatoes critics (Tomatometer)">${TOM(c)}<b>${c}%</b>${full?"<small>critics</small>":""}</a><a class="rb" href="https://www.rottentomatoes.com/m/${slug}" target="_blank" rel="noopener" title="Rotten Tomatoes audience (Popcornmeter)">${POP(a)}<b>${a}%</b>${full?"<small>audience</small>":""}</a></div>`}
 const mk=(r,bad)=>({id:r[0],t:r[1],y:r[2],d:r[3],w:r[4],bad});
 const FILMS=[...NICE.map(r=>mk(r,false)),...BAD.map(r=>mk(r,true))];
@@ -257,6 +287,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
+const TRIG="trig_012V22NDptn47zQLmSpkwWUD";
+let FAV=[],FIMG={},isOwner=false,sampleNs=null,mcpNs=null,picks=[],pick=-1;
+const getF=id=>byId[id]||FAV.find(f=>f.id===id);
 let me="local", mine={f:{}}, priv={f:{}}, others={}, names={}, db=null, user=null, canWrite=true;
 let tab=LS.get("cmt-tab","nice"), openId=null;
 $("fil").value=LS.get("cmt-fil","all");$("sort").value=LS.get("cmt-sort","old");
@@ -284,12 +317,13 @@ const seenBy=f=>Object.entries(everyone()).filter(([,m])=>watched(st(m,f.id))).m
 const stars=n=>n?"★".repeat(n)+"☆".repeat(5-n):"";
 
 function render(){
-  $("tNice").setAttribute("aria-pressed",tab==="nice");$("tBad").setAttribute("aria-pressed",tab==="bad");
-  const bad=tab==="bad",fil=$("fil").value,q=$("q").value.trim().toLowerCase(),so=$("sort").value;
+  $("tNice").setAttribute("aria-pressed",tab==="nice");$("tBad").setAttribute("aria-pressed",tab==="bad");$("tFav").setAttribute("aria-pressed",tab==="fav");
+  $("tFav").textContent=`Favourites (${FAV.length})`;$("favAdd").hidden=tab!=="fav"||!db;
+  const fav=tab==="fav",bad=tab==="bad",fil=$("fil").value,q=$("q").value.trim().toLowerCase(),so=$("sort").value;
   $("fil").options[1].text=bad?"Not avoided yet":"Not seen by me";
   $("fil").options[3].hidden=bad;
-  $("intro").textContent=bad?"The critics say avoid these at all costs. Mark each one you've bravely avoided, or own up if you caved and watched it anyway.":"The critics' 37 best Christmas films of all time. Tap Watched as you go; Notes opens stars, a family note and a private note.";
-  let L=FILMS.filter(f=>f.bad===bad);
+  $("intro").textContent=fav?(db?"Everyone's own favourites. Add one below; anyone can tick it off and leave notes.":"Favourites are shared with the family, so they need the claude.ai version of this page, signed in."):bad?"The critics say avoid these at all costs. Mark each one you've bravely avoided, or own up if you caved and watched it anyway.":"The critics' 37 best Christmas films of all time. Tap Watched as you go; Notes opens stars, a family note and a private note.";
+  let L=fav?FAV.slice():FILMS.filter(f=>f.bad===bad);
   if(q)L=L.filter(f=>f.t.toLowerCase().includes(q));
   L=L.filter(f=>{const m=st(mine,f.id),s=m.s;
     if(fil==="todo")return bad?s!=="avoided":!watched(m);
@@ -302,6 +336,13 @@ function render(){
   $("grid").innerHTML=L.length?L.map(card).join(""):`<div class="empty">Nothing here with these filters. ${fil!=="all"||q?"Try Show all, or clear the search.":""}</div>`;
   stats();
 }
+function picHtml(f){
+  const lab=`Open notes for ${esc(f.t)}`;
+  if(!f.fav)return `<div class="pic"><img src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}" loading="lazy" width="640" height="400">`;
+  const src=FIMG[f.doc];
+  if(src)return `<div class="pic pst"><img class="bgb" src="${esc(src)}" alt=""><img class="fg" src="${esc(src)}" alt="Poster for ${esc(f.t)}">`;
+  return `<div class="pic"><div class="ph"><div>${esc(f.t)}<small>${f.status==="pending"?"Fetching poster…":"No poster"}</small></div></div>`;
+}
 function card(f){
   const m=st(mine,f.id),s=m.s||"",W=watched(m),V=vis(m),wa=isWant(m),who=Object.entries(everyone()).filter(([,x])=>famLab(f,st(x,f.id)));
   const btns=f.bad
@@ -312,10 +353,10 @@ function card(f){
   const stamp=f.bad?(W?"Caved":s==="avoided"?"Avoided!":""):(W?(V.length>1?`✓ Watched ×${V.length}`:"✓ Watched"):wa?"Want to watch":"");
   const stc=f.bad?(W?"caved":"avoided"):(W?"seen":"want");
   const nNotes=Object.values(everyone()).filter(x=>st(x,f.id).n).length;
-  return `<article class="tk ${f.bad?"bad":""} ${(!f.bad&&W)||(f.bad&&s==="avoided"&&!W)?"done":""}" data-id="${f.id}">
+  return `<article class="tk ${f.bad?"bad":""} ${f.fav?"favc":""} ${(!f.bad&&W)||(f.bad&&s==="avoided"&&!W)?"done":""}" data-id="${f.id}">
   <div class="stub"><span>${f.y}</span></div>
-  <div class="body"><div class="pic"><img src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}" loading="lazy" width="640" height="400"><button data-open aria-label="Open notes for ${esc(f.t)}" tabindex="-1"></button>${stamp?`<span class="stamp ${stc}">${stamp}</span>`:""}</div><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p>
-  <div class="where">Where to watch: <b>${esc(f.w)}</b></div>
+  <div class="body">${picHtml(f)}<button data-open aria-label="Open notes for ${esc(f.t)}" tabindex="-1"></button>${stamp?`<span class="stamp ${stc}">${stamp}</span>`:""}</div><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p>
+  ${f.fav?`<div class="where">Added by <b>${esc(nm(f.by))}</b>${f.status==="pending"?" · looking it up on Rotten Tomatoes…":f.status==="notfound"?" · couldn't find it on Rotten Tomatoes":""}</div>`:`<div class="where">Where to watch: <b>${esc(f.w)}</b></div>`}
   ${rates(f)}
   <div class="fam">${fam}${m.r?`<span class="stars" aria-label="Your rating ${m.r} of 5">${stars(m.r)}</span>`:""}${V.length?`<span>· you: last ${fdate(V[0])}</span>`:""}${nNotes?`<span>· ${nNotes} family note${nNotes>1?"s":""}</span>`:""}</div>
   <div class="row">${btns}<button class="notes" data-open>Notes${priv.f[f.id]?" 🔒":""} ›</button></div></div></article>`;
@@ -387,7 +428,7 @@ function setState(id,val){
 }
 function addView(id,d){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return toast("Pick a date first");
-  const cur=st(mine,id),f=byId[id],next={...cur,v:[...vis(cur),d].sort().reverse()};
+  const cur=st(mine,id),f=getF(id),next={...cur,v:[...vis(cur),d].sort().reverse()};
   next.s=f.bad?"caved":"seen";put(id,next);toast("Viewing logged for "+fdate(d,true));
 }
 function delView(id,i){
@@ -399,15 +440,15 @@ function delView(id,i){
 /* dialog */
 const dlg=$("dlg");let tN,tP;
 function openDlg(id,keep){
-  const f=byId[id];openId=id;const m=st(mine,id),s=m.s||"";
+  const f=getF(id);if(!f)return;openId=id;const m=st(mine,id),s=m.s||"";
   const oth=Object.entries(others).filter(([,x])=>famLab(f,st(x,id))||st(x,id).n||st(x,id).r);
   const W=watched(m),V=vis(m),wa=isWant(m);
   const pr={seen:W,caved:W,avoided:s==="avoided"&&!W,want:wa};
   const seg=f.bad?[["avoided","Avoided it"],["caved","Watched anyway"]]:[["seen","✓ Watched"],["want",W?"Want to rewatch":"Want to"]];
   const keepN=keep?$("dN")?.value:null,keepP=keep?$("dP")?.value:null;
-  dlg.innerHTML=`<div class="dh ${f.bad?"bad":""}"><div><h2 id="dTitle">${esc(f.t)}</h2><div>${f.y} · ${f.bad?"Naughty list":"Nice list"}</div></div><button class="x" data-close aria-label="Close">×</button></div>
-  <img class="dpic" src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}">
-  <div class="db"><p>${esc(f.d)}</p><p class="where">Where to watch: <b>${esc(f.w)}</b></p>${rates(f,true)}
+  dlg.innerHTML=`<div class="dh ${f.bad?"bad":""} ${f.fav?"favc":""}"><div><h2 id="dTitle">${esc(f.t)}</h2><div>${esc(f.y)}${f.y?" · ":""}${f.fav?(f.by===me?"Your favourite":"Favourite of "+esc(nm(f.by))):f.bad?"Naughty list":"Nice list"}</div></div><button class="x" data-close aria-label="Close">×</button></div>
+  ${f.fav?(FIMG[f.doc]?`<img class="dpic pst" src="${esc(FIMG[f.doc])}" alt="Poster for ${esc(f.t)}">`:""):`<img class="dpic" src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}">`}
+  <div class="db"><p>${esc(f.d||(f.status==="pending"?"Details are on their way from Rotten Tomatoes.":""))}</p>${f.fav?"":`<p class="where">Where to watch: <b>${esc(f.w)}</b></p>`}${rates(f,true)}
   <div class="row">${seg.map(([v,t])=>`<button class="st ${v==="want"?"want":v==="caved"?"caved":""}" data-set="${v}" aria-pressed="${pr[v]}">${t}</button>`).join("")}</div>
   <div><label for="dD">${f.bad?"Dates you watched it anyway":"Dates you watched it"} <small>— add every rewatch</small></label>
   <div class="views">${V.length?V.map((d,i)=>`<span class="vd">${esc(fdate(d,true))}<button data-delv="${i}" aria-label="Remove ${esc(fdate(d,true))}">×</button></span>`).join(""):`<span class="hint">${W?"Watched, but no date recorded yet.":"No viewings yet."}</span>`}</div>
@@ -416,7 +457,7 @@ function openDlg(id,keep){
   <div><label for="dN">Family note <small>— everyone on this page can read it</small></label><textarea id="dN" placeholder="Best bit, who cried, would we watch again…"></textarea></div>
   <div class="priv"><label for="dP">🔒 Private note <small>— only you can read this</small></label><textarea id="dP" placeholder="Just for you: honest thoughts, gift ideas, who fell asleep…"></textarea></div>
   <div class="saved" id="dSaved"></div>
-  <div><label>The family</label><div class="others">${oth.length?oth.map(([k,x])=>{const o=st(x,id);return `<div class="oth"><span class="av" style="background:${col(k)}">${ini(k)}</span><div><b>${esc(nm(k))}</b> · ${esc(famLab(f,o)||"No status")} ${o.r?`<span class="stars">${stars(o.r)}</span>`:""}${o.n?`<q>${esc(o.n)}</q>`:""}</div></div>`}).join(""):`<p class="where">${db?"Nobody else has marked this one yet.":"Family members show up here once the page is shared and saving online."}</p>`}</div></div></div>`;
+  <div><label>The family</label><div class="others">${oth.length?oth.map(([k,x])=>{const o=st(x,id);return `<div class="oth"><span class="av" style="background:${col(k)}">${ini(k)}</span><div><b>${esc(nm(k))}</b> · ${esc(famLab(f,o)||"No status")} ${o.r?`<span class="stars">${stars(o.r)}</span>`:""}${o.n?`<q>${esc(o.n)}</q>`:""}</div></div>`}).join(""):`<p class="where">${db?"Nobody else has marked this one yet.":"Family members show up here once the page is shared and saving online."}</p>`}</div></div>${f.fav&&db&&(f.by===me||isOwner)?`<button class="rm" data-rmfav>Remove from favourites</button>`:""}</div>`;
   $("dN").value=keepN??(m.n||"");$("dP").value=keepP??(priv.f[id]||"");
   if(!dlg.open)dlg.showModal();
 }
@@ -425,6 +466,7 @@ dlg.addEventListener("click",e=>{
   if(e.target===dlg||e.target.closest("[data-close]"))return dlg.close();
   const b=e.target.closest("[data-set]");if(b)return setState(openId,b.dataset.set);
   if(e.target.closest("[data-addv]"))return addView(openId,$("dD").value);
+  if(e.target.closest("[data-rmfav]"))return rmFav(openId);
   const dv=e.target.closest("[data-delv]");if(dv)return delView(openId,+dv.dataset.delv);
   const r=e.target.closest("[data-rate]");if(r){const id=openId,cur=st(mine,id),v=+r.dataset.rate;mine.f={...mine.f,[id]:{...cur,r:cur.r===v?0:v}};saveMine();openDlg(id,true);render()}
 });
@@ -447,6 +489,61 @@ $("grid").addEventListener("click",e=>{
 });
 $("tNice").onclick=()=>{tab="nice";LS.set("cmt-tab",tab);render()};
 $("tBad").onclick=()=>{tab="bad";LS.set("cmt-tab",tab);render()};
+$("tFav").onclick=()=>{tab="fav";LS.set("cmt-tab",tab);render()};
+
+/* favourites */
+const fMsg=t=>{$("fMsg").textContent=t};
+function showPicks(){
+  $("fRes").innerHTML=picks.length?`<div class="choices" role="group" aria-label="Which film did you mean?">${picks.map((c,i)=>`<button type="button" class="ch" data-pick="${i}" aria-pressed="${pick===i}"><b>${esc(c.title)}${c.year?` (${c.year})`:""}</b><span>${esc(c.blurb||"")}</span></button>`).join("")}</div>
+  <div class="frow"><button type="button" class="btn" id="fAdd" ${pick<0?"disabled":""}>Add to favourites</button><button type="button" class="btn alt" id="fNone">None of these</button></div>`:"";
+}
+$("fForm").addEventListener("submit",async e=>{
+  e.preventDefault();const q=$("fQ").value.trim();if(!q)return fMsg("Type a film name first.");
+  picks=[];pick=-1;showPicks();
+  if(!sampleNs){picks=[{title:q,year:null,blurb:"Add it as typed; Rotten Tomatoes will find the closest match."}];pick=0;showPicks();return fMsg("")}
+  $("fGo").disabled=true;fMsg("Finding films that match…");
+  try{
+    const res=await sampleNs.json(`A family member is adding a favourite (usually Christmas or holiday) film to their family movie tracker. They typed: ${JSON.stringify(q)}.
+List up to 5 real, released feature films or TV films they most likely mean, best match first; include remakes or similarly named films when the name is ambiguous. Use the title as Rotten Tomatoes lists it.
+Return only a JSON array of objects: {"title": string, "year": number, "blurb": string of at most 16 words saying what it is}. Return [] if nothing plausible.`,{modelTier:"quick"});
+    const arr=Array.isArray(res)?res:Array.isArray(res?.films)?res.films:[];
+    picks=arr.filter(c=>c&&typeof c.title==="string"&&c.title.trim()).slice(0,5).map(c=>({title:c.title.trim().slice(0,120),year:Number.isInteger(c.year)&&c.year>1890&&c.year<2100?c.year:null,blurb:typeof c.blurb==="string"?c.blurb.slice(0,160):""}));
+    if(!picks.length){picks=[{title:q,year:null,blurb:"Nothing matched for sure. Add it as typed and Rotten Tomatoes will try."}]}
+    fMsg(picks.length>1?"Which one did you mean?":"Is this the one?");
+  }catch(err){picks=[{title:q,year:null,blurb:"Add it as typed; Rotten Tomatoes will find the closest match."}];fMsg(err&&err.code==="rate_limited"?"Too many searches just now; you can still add it as typed.":"Couldn't suggest matches just now; you can still add it as typed.")}
+  $("fGo").disabled=false;showPicks();
+});
+$("fRes").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-pick]");if(b){pick=+b.dataset.pick;showPicks();return}
+  if(e.target.closest("#fNone")){picks=[];pick=-1;showPicks();fMsg("Try different words, such as the year or an actor's name.");$("fQ").focus();return}
+  if(e.target.closest("#fAdd")&&pick>=0){
+    const c=picks[pick];
+    if(FAV.some(f=>f.t.toLowerCase()===c.title.toLowerCase()&&(!c.year||!f.y||f.y===c.year)))return fMsg(`${c.title} is already in the favourites.`);
+    $("fAdd").disabled=true;fMsg("Adding…");
+    try{
+      await db.collection("favs").add({by:me,title:c.title,year:c.year,hint:c.blurb,status:"pending",at:Date.now()});
+      picks=[];pick=-1;showPicks();$("fQ").value="";
+      fMsg(`Added ${c.title}. Fetching the poster and details now; it can take a couple of minutes.`);
+      fetchNow(true);
+    }catch(err){$("fAdd").disabled=false;fMsg(err&&err.code==="quota_exceeded"?"The favourites list is full.":"Couldn't add it just now. Try again in a moment.")}
+  }
+});
+let fired=0;
+async function fetchNow(fromAdd){
+  if(Date.now()-fired<60000)return;fired=Date.now();
+  if(!mcpNs){if(fromAdd)fMsg($("fMsg").textContent+" (The lookup starts when the page owner next opens the tracker.)");return}
+  try{await mcpNs.callTool("Claude Code Remote","fire_trigger",{trigger_id:TRIG,text:"A favourite is waiting."},{cache:false})}
+  catch(err){if(fromAdd&&!isOwner)fMsg("Added. Its poster and details will be fetched the next time the page owner opens the tracker.");else if(fromAdd)fMsg("Added, but the lookup couldn't start ("+String(err&&err.code||"error")+"). It will retry next time you open the page.");fired=0}
+}
+async function rmFav(id){
+  const f=getF(id);if(!f||!f.fav)return;
+  try{await db.doc("favs/"+f.doc).delete();try{await db.doc("favimg/"+f.doc).delete()}catch{}dlg.close();toast("Removed "+f.t)}catch{toast("Couldn't remove it just now.")}
+}
+function favFrom(d){
+  const v=d.data()||{},str=x=>typeof x==="string"?x:"",rt=v.rt&&typeof v.rt==="object"?v.rt:null;
+  return {id:"fav-"+d.id,doc:d.id,fav:true,bad:false,t:str(v.title).slice(0,120)||"Untitled",y:Number.isInteger(v.year)?v.year:"",d:str(v.synopsis)||str(v.hint),w:"",by:str(v.by),status:str(v.status)||"pending",at:+v.at||0,
+    rt:rt&&typeof rt.slug==="string"&&/^[a-z0-9_\-]+$/.test(rt.slug)?{slug:rt.slug,critics:Number.isFinite(rt.critics)?rt.critics:null,audience:Number.isFinite(rt.audience)?rt.audience:null}:null};
+}
 $("fil").onchange=()=>{LS.set("cmt-fil",$("fil").value);render()};
 $("sort").onchange=()=>{LS.set("cmt-sort",$("sort").value);render()};
 $("q").oninput=render;
@@ -471,6 +568,21 @@ render();
       const ids=Object.keys(o);if(ids.length&&user.profiles){try{const ps=await user.profiles(ids);for(const k of ids)names[k]=(ps&&ps[k]&&ps[k].name)||""}catch{}}
       if(!dlg.open)render();else{stats()}
     },e=>{clearTimeout(timer);$("mode").textContent="Lost the connection to the family list. Reload the page to reconnect."});
+    isOwner=!!(await user.isOwner?.().catch(()=>false));
+    window.claude.use("sample").then(x=>{sampleNs=x}).catch(()=>{});
+    window.claude.use("mcp").then(x=>{mcpNs=x}).catch(()=>{});
+    let favFirst=true;
+    db.collection("favs").onSnapshot(async snap=>{
+      FAV=snap.docs.filter(d=>d.exists).map(favFrom).sort((a,b)=>b.at-a.at);
+      const ids=[...new Set(FAV.map(f=>f.by).filter(x=>x&&x!==me&&!(x in names)))];
+      if(ids.length&&user.profiles){try{const ps=await user.profiles(ids);for(const k of ids)names[k]=(ps&&ps[k]&&ps[k].name)||""}catch{}}
+      if(favFirst&&!snap.metadata.fromCache){favFirst=false;if(isOwner&&FAV.some(f=>f.status==="pending"&&Date.now()-f.at>120000))setTimeout(()=>fetchNow(false),1500)}
+      if(!dlg.open)render();else{stats()}
+    },()=>{});
+    db.collection("favimg").onSnapshot(snap=>{
+      const o={};for(const d of snap.docs){const v=d.data()||{};if(typeof v.src==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v.src))o[d.id]=v.src}
+      FIMG=o;if(!dlg.open)render();
+    },()=>{});
     db.doc("data/users/"+me+"/notes").onSnapshot(d=>{
       if(!firstPriv)return;
       if(d.metadata.fromCache&&!d.exists)return;
