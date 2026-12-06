@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Christmas Movie Tracker</title>
+<link rel="artifact-thumbnail" href="thumb.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M14 26h36l-5 34H19z' fill='%23fff'/%3E%3Cpath d='M20 26h6l1 34h-6zM32 26h6l-1 34h-6z' fill='%23c8233a'/%3E%3Ccircle cx='17' cy='24' r='6' fill='%23ffe9b8'/%3E%3Ccircle cx='47' cy='24' r='6' fill='%23ffe9b8'/%3E%3Cpath d='M18 22C22 6 42 4 50 14l-4 8z' fill='%23c8233a'/%3E%3Crect x='14' y='19' width='36' height='7' rx='3.5' fill='%23fff'/%3E%3Ccircle cx='52' cy='13' r='5' fill='%23fff'/%3E%3Ccircle cx='26' cy='40' r='2.6' fill='%232a1a1f'/%3E%3Ccircle cx='38' cy='40' r='2.6' fill='%232a1a1f'/%3E%3Cpath d='M28 46q4 4 8 0' stroke='%232a1a1f' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -56,6 +57,14 @@ main{max-width:1240px;margin:0 auto}
 .stub span{writing-mode:vertical-rl;transform:rotate(180deg);font-family:Fredoka;font-size:22px;letter-spacing:.04em}
 .tk .body{padding:14px 16px 12px;display:flex;flex-direction:column;gap:8px}
 .tk h3{font-size:20px}
+.pic{position:relative;margin:-14px -16px 4px;aspect-ratio:16/10;background:var(--chip);overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.tk:hover .pic img{transform:scale(1.04)}
+.tk.bad .pic img{filter:grayscale(.55) contrast(1.05)}
+.stamp{position:absolute;top:10px;right:10px;background:var(--pine);color:#fff;font-family:Fredoka;font-weight:600;font-size:15px;padding:4px 10px;border-radius:8px;transform:rotate(4deg);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.stamp.want{background:var(--gold);color:#2a1a1f}.stamp.caved{background:var(--red)}
+.pic button{position:absolute;inset:0;border:0;background:none;padding:0}
+.dpic{display:block;width:100%;aspect-ratio:16/10;max-height:300px;object-fit:cover}
 .tk p{margin:0;font-size:15px;color:var(--soft)}
 .where{font-size:13px;color:var(--soft)}
 .where b{color:var(--ink);font-weight:700}
@@ -257,7 +266,7 @@ function card(f){
   const nNotes=Object.values(everyone()).filter(x=>st(x,f.id).n).length;
   return `<article class="tk ${f.bad?"bad":""} ${s==="seen"||s==="avoided"?"done":""}" data-id="${f.id}">
   <div class="stub"><span>${f.y}</span></div>
-  <div class="body"><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p>
+  <div class="body"><div class="pic"><img src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}" loading="lazy" width="640" height="400"><button data-open aria-label="Open notes for ${esc(f.t)}" tabindex="-1"></button>${s?`<span class="stamp ${s}">${{seen:"✓ Watched",want:"Want to watch",avoided:"Avoided!",caved:"Caved"}[s]}</span>`:""}</div><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p>
   <div class="where">Where to watch: <b>${esc(f.w)}</b></div>
   <div class="fam">${fam}${m.r?`<span class="stars" aria-label="Your rating ${m.r} of 5">${stars(m.r)}</span>`:""}${nNotes?`<span>· ${nNotes} family note${nNotes>1?"s":""}</span>`:""}</div>
   <div class="row">${btns}<button class="notes" data-open>Notes${priv.f[f.id]?" 🔒":""} ›</button></div></div></article>`;
@@ -322,6 +331,7 @@ function openDlg(id,keep){
   const seg=f.bad?[["avoided","Avoided it"],["caved","Watched anyway"]]:[["seen","✓ Watched"],["want","Want to"]];
   const keepN=keep?$("dN")?.value:null,keepP=keep?$("dP")?.value:null;
   dlg.innerHTML=`<div class="dh ${f.bad?"bad":""}"><div><h2 id="dTitle">${esc(f.t)}</h2><div>${f.y} · ${f.bad?"Naughty list":"Nice list"}</div></div><button class="x" data-close aria-label="Close">×</button></div>
+  <img class="dpic" src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}">
   <div class="db"><p>${esc(f.d)}</p><p class="where">Where to watch: <b>${esc(f.w)}</b></p>
   <div class="row">${seg.map(([v,t])=>`<button class="st ${v==="want"?"want":v==="caved"?"caved":""}" data-set="${v}" aria-pressed="${s===v}">${t}</button>`).join("")}</div>
   <div><label id="rl">Your rating</label><div class="rate" role="group" aria-labelledby="rl">${[1,2,3,4,5].map(i=>`<button data-rate="${i}" class="${(m.r||0)>=i?"on":""}" aria-label="${i} star${i>1?"s":""}">★</button>`).join("")}</div></div>
