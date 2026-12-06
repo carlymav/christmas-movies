@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Christmas Movie Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M14 26h36l-5 34H19z' fill='%23fff'/%3E%3Cpath d='M20 26h6l1 34h-6zM32 26h6l-1 34h-6z' fill='%23c8233a'/%3E%3Ccircle cx='17' cy='24' r='6' fill='%23ffe9b8'/%3E%3Ccircle cx='47' cy='24' r='6' fill='%23ffe9b8'/%3E%3Cpath d='M18 22C22 6 42 4 50 14l-4 8z' fill='%23c8233a'/%3E%3Crect x='14' y='19' width='36' height='7' rx='3.5' fill='%23fff'/%3E%3Ccircle cx='52' cy='13' r='5' fill='%23fff'/%3E%3Ccircle cx='26' cy='40' r='2.6' fill='%232a1a1f'/%3E%3Ccircle cx='38' cy='40' r='2.6' fill='%232a1a1f'/%3E%3Cpath d='M28 46q4 4 8 0' stroke='%232a1a1f' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, family sofa on a December evening.
+   IDEA: cinema ticket stubs sorted onto Santa's Nice list and Naughty list.
+   PICTURE: Poppy the popcorn mascot in a Santa hat, plus a string of fairy lights with one bulb per film.
+   COLOUR and TYPE: cranberry red band, pine green support, gold accent on warm snow; Fredoka titles, Nunito body.
+   LAYOUT: red header band with mascot and lights, sticky controls, then a grid of ticket cards and a notes drawer. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff8f0,#122019);--ink:light-dark(#2a1a1f,#f6efe6);--soft:light-dark(#6d5a5e,#b9c7bf);
+--card:light-dark(#fff,#1b2c25);--line:light-dark(#ecdccc,#2c4238);--red:light-dark(#c8233a,#e0475b);
+--band:light-dark(#c8233a,#8f1b2c);--pine:light-dark(#1f5e4a,#5fbf98);--gold:#f4b63f;--chip:light-dark(#f6ece2,#22362e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+header.band{background:var(--band);color:#fff;padding-bottom:20px;position:relative;overflow:hidden}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,4vw,48px);align-items:center;max-width:1240px;margin:0 auto}
+.mascot{width:clamp(130px,20vw,220px);aspect-ratio:1;filter:drop-shadow(0 10px 18px rgba(0,0,0,.25))}
+.mascot svg{width:100%;height:100%}
+@media(prefers-reduced-motion:no-preference){.mascot svg{animation:bob 3.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px) rotate(-2deg)}}}
+h1{font-size:clamp(32px,5vw,52px)}
+.sub{margin:8px 0 14px;opacity:.92;max-width:60ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{background:rgba(255,255,255,.14);border-radius:14px;padding:8px 14px;font-weight:700}
+.stat b{font-family:Fredoka;font-size:26px;font-weight:600;margin-inline-end:4px}
+.lights{position:relative;height:74px;max-width:1240px;margin:14px auto 0}
+.lights svg{position:absolute;inset:0;width:100%;height:100%}
+.who{font-size:14px;margin-top:10px;opacity:.9}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.bar .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:flex;background:var(--chip);border-radius:999px;padding:4px}
+.tabs button{border:0;background:none;border-radius:999px;padding:9px 16px;min-height:44px;font-weight:800}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--red);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tabs .naughty[aria-pressed=true]{color:var(--ink)}
+select,input[type=search]{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:16px}
+input[type=search]{flex:1 1 180px}
+main{max-width:1240px;margin:0 auto}
+.intro{margin:0 0 18px;color:var(--soft);max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.tk{display:grid;grid-template-columns:62px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.tk.done{border-color:color-mix(in srgb,var(--pine) 50%,var(--line))}
+.stub{background:var(--red);color:#fff;display:grid;place-items:center;border-inline-end:2px dashed var(--bg);position:relative}
+.tk.bad .stub{background:#3a3236}
+.stub span{writing-mode:vertical-rl;transform:rotate(180deg);font-family:Fredoka;font-size:22px;letter-spacing:.04em}
+.tk .body{padding:14px 16px 12px;display:flex;flex-direction:column;gap:8px}
+.tk h3{font-size:20px}
+.tk p{margin:0;font-size:15px;color:var(--soft)}
+.where{font-size:13px;color:var(--soft)}
+.where b{color:var(--ink);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:auto}
+.st{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;min-height:40px;font-size:14px;font-weight:700}
+.st[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
+.st.want[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1a1f}
+.st.caved[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.notes{margin-inline-start:auto;border:0;background:none;color:var(--red);font-weight:800;min-height:40px;padding:6px 4px}
+.fam{display:flex;gap:4px;flex-wrap:wrap;min-height:26px;align-items:center;font-size:13px;color:var(--soft)}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;border:2px solid var(--card)}
+.av.want{opacity:.45}
+.stars{color:var(--gold);letter-spacing:1px;font-size:14px}
+.empty{padding:40px;text-align:center;color:var(--soft);border:2px dashed var(--line);border-radius:16px}
+.note{font-size:13px;color:var(--soft);margin-top:28px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw}
+.toast.on{opacity:1}
+.mode{background:var(--chip);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.mode:empty{display:none}
+dialog{border:0;border-radius:20px;padding:0;width:min(640px,94vw);max-height:90vh;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,10,12,.55)}
+.dh{background:var(--band);color:#fff;padding:20px 22px;display:flex;gap:12px;align-items:start}
+.dh.bad{background:#3a3236}
+.dh h2{font-size:28px}
+.dh .x{margin-inline-start:auto;border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:50%;width:44px;height:44px;font-size:22px;flex:none}
+.db{padding:18px 22px 22px;display:grid;gap:16px}
+.db p{margin:0}
+label{font-weight:800;display:block;margin-bottom:6px}
+label small{font-weight:600;color:var(--soft)}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px;resize:vertical}
+.priv textarea{background:color-mix(in srgb,var(--gold) 10%,var(--bg))}
+.rate button{border:0;background:none;font-size:30px;color:var(--line);padding:0 2px;min-width:44px;min-height:44px}
+.rate button.on{color:var(--gold)}
+.others{display:grid;gap:10px}
+.oth{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;background:var(--chip);border-radius:12px;padding:10px 12px}
+.oth q{display:block;font-size:15px;quotes:none}
+.saved{font-size:13px;color:var(--pine);font-weight:700;min-height:1.2em}
+@media(max-width:600px){.hero{grid-template-columns:1fr;justify-items:start}.mascot{width:96px;position:absolute;top:10px;right:8px}.hero h1,.hero .sub{padding-inline-end:110px}.hero .sub{padding-inline-end:0}.hero h1{padding-inline-end:120px}.stats{display:grid;grid-template-columns:1fr 1fr;width:100%}.stat{font-size:13px;line-height:1.25}.stat b{font-size:22px;display:block}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="hero">
+    <div class="mascot" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <ellipse cx="100" cy="188" rx="58" ry="8" fill="rgba(0,0,0,.18)"/>
+        <g fill="#fff3d6" stroke="#f0d79d" stroke-width="2">
+          <circle cx="62" cy="86" r="18"/><circle cx="84" cy="74" r="19"/><circle cx="116" cy="74" r="19"/><circle cx="138" cy="86" r="18"/><circle cx="100" cy="82" r="18"/>
+        </g>
+        <path d="M46 92h108l-16 92H62z" fill="#fff"/>
+        <path d="M64 92h18l4 92H72zM100 92h18l-3 92h-14z" fill="#e0384f"/>
+        <path d="M46 92h108l-3 14H49z" fill="#f4b63f"/>
+        <path d="M138 98l-5 86h5l16-92z" fill="rgba(0,0,0,.08)"/>
+        <path d="M54 66C62 18 128 6 160 40l-10 26z" fill="#c8233a"/>
+        <path d="M150 66l10-26c10 10 16 22 14 34z" fill="#9e1b2e"/>
+        <rect x="46" y="58" width="112" height="20" rx="10" fill="#fff"/>
+        <circle cx="174" cy="78" r="13" fill="#fff"/>
+        <circle cx="80" cy="132" r="7" fill="#2a1a1f"/><circle cx="120" cy="132" r="7" fill="#2a1a1f"/>
+        <circle cx="82.5" cy="129.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="129.5" r="2.4" fill="#fff"/>
+        <ellipse cx="68" cy="146" rx="8" ry="5" fill="#ff8a9a" opacity=".7"/><ellipse cx="132" cy="146" rx="8" ry="5" fill="#ff8a9a" opacity=".7"/>
+        <path d="M90 148q10 10 20 0" stroke="#2a1a1f" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Our Christmas movie tracker</h1>
+      <p class="sub">37 films for the Nice list, 5 for the Naughty list. Tick off what you've watched, give it stars, and leave a note for the family or one just for you.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+  <div class="lights" id="lights" aria-label="Fairy lights: one bulb per Nice-list film the family has watched"><svg id="lsvg"></svg></div>
+  <div class="who" id="who" style="max-width:1240px;margin:10px auto 0"></div>
+</header>
+
+<div class="bar"><div class="in">
+  <div class="tabs" role="group" aria-label="List">
+    <button id="tNice" aria-pressed="true">Nice list (37)</button>
+    <button id="tBad" class="naughty" aria-pressed="false">Naughty list (5)</button>
+  </div>
+  <select id="fil" aria-label="Show">
+    <option value="all">Show all</option>
+    <option value="todo">Not seen by me</option>
+    <option value="mine">Seen by me</option>
+    <option value="want">On my want list</option>
+    <option value="nobody">Nobody's seen yet</option>
+  </select>
+  <select id="sort" aria-label="Sort">
+    <option value="old">Oldest first</option>
+    <option value="new">Newest first</option>
+    <option value="az">A to Z</option>
+  </select>
+  <input type="search" id="q" placeholder="Search titles" aria-label="Search titles">
+</div></div>
+
+<main class="band">
+  <div class="mode" id="mode"></div>
+  <p class="intro" id="intro"></p>
+  <div class="grid" id="grid"></div>
+  <p class="note">The film list and where-to-watch details come from the critics' "best Christmas films of all time (and the five worst)" list, updated December 2026; streaming availability changes, so check before movie night. Private notes are stored in your own space, which nobody else on this page can read, the page owner included.</p>
+</main>
+
+<dialog id="dlg" aria-labelledby="dTitle"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const NICE=[
+["shop","The Shop Around the Corner",1940,"Two squabbling shop clerks in Budapest don't realise they're each other's anonymous pen pals.","Apple TV, Prime Video"],
+["connecticut","Christmas in Connecticut",1945,"A food writer who can't cook has to fake a cosy farmhouse Christmas for a visiting war hero.","Prime Video, Apple TV, Sky Store"],
+["stlouis","Meet Me in St. Louis",1944,"Judy Garland's turn-of-the-century family musical, home of Have Yourself a Merry Little Christmas.","Apple TV, YouTube, Prime Video"],
+["wonderful","It's a Wonderful Life",1946,"An angel shows George Bailey how his town would look if he'd never been born. Tissues ready.","Prime Video, Now TV, Apple TV"],
+["bishop","The Bishop's Wife",1947,"Cary Grant's suave angel helps a frazzled bishop sort out his life, and tries not to fall for his wife.","Prime Video"],
+["miracle47","Miracle on 34th Street",1947,"A department-store Santa who might be the real thing. The original, and an Oscar winner.","Disney+, Apple TV, Prime Video"],
+["scrooge","Scrooge",1951,"Alastair Sim gives the definitive Ebenezer in a properly spooky Christmas Carol.","Tubi, Prime Video, Apple TV"],
+["white","White Christmas",1954,"Bing Crosby and Danny Kaye put on a show to save a snowless Vermont inn.","Prime Video, Now TV, Apple TV"],
+["charlie","A Charlie Brown Christmas",1965,"Peanuts, a sad little tree and Vince Guaraldi's jazz.","Apple TV, Prime Video"],
+["blackx","Black Christmas",1974,"Sorority sisters are menaced by a mystery caller. The original festive slasher; grown-ups only.","Tubi, Prime Video"],
+["fanny","Fanny and Alexander",1982,"Ingmar Bergman's sweeping Swedish family saga, opening on Christmas 1907.","BFI Player, Prime Video, Now TV, Apple TV"],
+["trading","Trading Places",1983,"Eddie Murphy and Dan Aykroyd swap lives on two millionaires' bet.","Prime Video, Now TV, Apple TV"],
+["gremlins","Gremlins",1984,"A cute Christmas present spawns chaos all over a snowy small town.","Now TV, Apple TV, Prime Video"],
+["diehard","Die Hard",1988,"Bruce Willis versus Alan Rickman in a hijacked tower on Christmas Eve. Is it a Christmas film? Discuss.","Disney+, Sky Store, Prime Video"],
+["vacation","National Lampoon's Christmas Vacation",1989,"Clark Griswold chases the perfect family Christmas, one disaster at a time.","Now TV, Apple TV, Sky Store"],
+["edward","Edward Scissorhands",1990,"Tim Burton's suburban fairytale, and that ice-sculpture snowfall.","Disney+, Apple TV, Prime Video"],
+["homealone","Home Alone",1990,"Left behind for the holidays, Kevin defends the house from two bumbling burglars.","Disney+, Prime Video, Apple TV"],
+["batman","Batman Returns",1992,"The Penguin and Catwoman crash a snowy Gotham Christmas.","Sky Store, Prime Video, Apple TV"],
+["muppet","The Muppet Christmas Carol",1992,"Michael Caine plays Scrooge dead straight opposite Kermit's Bob Cratchit.","Disney+, YouTube, Apple TV"],
+["nightmare","The Nightmare Before Christmas",1993,"Jack Skellington of Halloween Town stumbles into Christmas Town.","Disney+, Apple TV, Prime Video"],
+["miracle94","Miracle on 34th Street",1994,"The remake, with Richard Attenborough as the Santa who insists he's real.","Disney+, Prime Video, Apple TV"],
+["potter","Harry Potter and the Philosopher's Stone",2001,"Harry's first magical Christmas at Hogwarts.","Netflix, Now TV, Apple TV"],
+["serendipity","Serendipity",2001,"A cheesy, charming New York romcom about fate, with John Cusack and Kate Beckinsale.","Apple TV, Sky Store, Prime Video"],
+["badsanta","Bad Santa",2003,"A drunken con-man mall Santa finds unlikely redemption. Definitely not for kids.","Apple TV, Sky Store, Prime Video"],
+["tokyo","Tokyo Godfathers",2003,"Three homeless friends find a baby on Christmas Eve in Satoshi Kon's bittersweet anime.","Sky Store, Apple TV"],
+["elf","Elf",2003,"Will Ferrell's Buddy leaves the North Pole to find his dad in New York.","Now TV, Apple TV, Prime Video"],
+["kkbb","Kiss Kiss Bang Bang",2005,"A Christmas-set LA murder mystery with Robert Downey Jr and Val Kilmer.","Prime Video, Apple TV, Sky Store"],
+["holiday","The Holiday",2006,"Kate Winslet and Cameron Diaz swap houses, and countries, for Christmas.","BBC iPlayer, Netflix, Now TV"],
+["arthur","Arthur Christmas",2011,"Santa's clumsy son races to deliver one forgotten present. Aardman at its warmest.","Now TV, Apple TV, Sky Store"],
+["tangerine","Tangerine",2015,"Two friends tear around LA on Christmas Eve in Sean Baker's iPhone-shot comedy.","Tubi, Curzon, Apple TV"],
+["krampus","Krampus",2015,"A family under siege from the goat-demon of German legend. Spooky fun.","Apple TV, Prime Video, Now TV"],
+["carol","Carol",2015,"Cate Blanchett and Rooney Mara in Todd Haynes's aching 1950s New York love story.","Prime Video, ITVX, Netflix"],
+["grinch","Dr Seuss' The Grinch",2018,"The animated grouch plots to steal Christmas from Whoville.","ITVX, Apple TV, Prime Video"],
+["chronicles","The Christmas Chronicles",2018,"Kurt Russell's Santa takes two siblings on a very eventful sleigh ride.","Netflix"],
+["klaus","Klaus",2019,"A gorgeous hand-drawn origin story for Santa, set in the frozen far north.","Netflix"],
+["holdovers","The Holdovers",2023,"A grumpy teacher and a stranded student share a snowy winter break at boarding school.","Netflix, Apple TV, Prime Video"],
+["thatxmas","That Christmas",2024,"A family-friendly animation from Richard Curtis, with Brian Cox as Santa.","Netflix"]
+];
+const BAD=[
+["loveact","Love Actually",2003,"The critics' least favourite Richard Curtis: tonally confused, with jokes that have aged badly.","Prime Video, Netflix, Now TV"],
+["fredclaus","Fred Claus",2007,"What if Santa had an annoying younger brother? A big flop, and deservedly so.","Now TV, Sky Store, YouTube"],
+["prince","A Christmas Prince",2017,"A reporter blags her way into a palace and falls for the soon-to-be king. Peak churned-out romcom.","Netflix"],
+["hotfrosty","Hot Frosty",2024,"A snowman comes to life as a hunk. Painfully unfunny, for 92 long minutes.","Netflix"],
+["karma","Christmas Karma",2025,"A garish Christmas Carol with celebrity ghosts; a contender for the worst adaptation ever.","In cinemas"]
+];
+const mk=(r,bad)=>({id:r[0],t:r[1],y:r[2],d:r[3],w:r[4],bad});
+const FILMS=[...NICE.map(r=>mk(r,false)),...BAD.map(r=>mk(r,true))];
+const byId=Object.fromEntries(FILMS.map(f=>[f.id,f]));
+const COLORS=["#1f5e4a","#c8233a","#d98a1f","#3b6fb6","#8a4fb0","#2a8c8c","#b0466e","#5b7a2a"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let me="local", mine={f:{}}, priv={f:{}}, others={}, names={}, db=null, user=null, canWrite=true;
+let tab=LS.get("cmt-tab","nice"), openId=null;
+$("fil").value=LS.get("cmt-fil","all");$("sort").value=LS.get("cmt-sort","old");
+const local=LS.get("cmt-local",{mine:{f:{}},priv:{f:{}}});
+mine=local.mine;priv=local.priv;
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200)}
+const st=(m,id)=>(m&&m.f&&m.f[id])||{};
+const nm=id=>id===me?"You":(names[id]||"Family member");
+const ini=id=>{const n=id===me?"Me":(names[id]||"?");return esc(n.trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase())};
+const col=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
+const everyone=()=>({[me]:mine,...others});
+const seenBy=f=>Object.entries(everyone()).filter(([,m])=>{const s=st(m,f.id).s;return s==="seen"||s==="caved"}).map(([k])=>k);
+const stars=n=>n?"★".repeat(n)+"☆".repeat(5-n):"";
+
+function render(){
+  $("tNice").setAttribute("aria-pressed",tab==="nice");$("tBad").setAttribute("aria-pressed",tab==="bad");
+  const bad=tab==="bad",fil=$("fil").value,q=$("q").value.trim().toLowerCase(),so=$("sort").value;
+  $("fil").options[1].text=bad?"Not avoided yet":"Not seen by me";
+  $("fil").options[3].hidden=bad;
+  $("intro").textContent=bad?"The critics say avoid these at all costs. Mark each one you've bravely avoided, or own up if you caved and watched it anyway.":"The critics' 37 best Christmas films of all time. Tap Watched as you go; Notes opens stars, a family note and a private note.";
+  let L=FILMS.filter(f=>f.bad===bad);
+  if(q)L=L.filter(f=>f.t.toLowerCase().includes(q));
+  L=L.filter(f=>{const s=st(mine,f.id).s;
+    if(fil==="todo")return bad?s!=="avoided":s!=="seen";
+    if(fil==="mine")return s==="seen"||s==="caved";
+    if(fil==="want")return s==="want";
+    if(fil==="nobody")return seenBy(f).length===0;return true});
+  L.sort(so==="az"?(a,b)=>a.t.localeCompare(b.t):so==="new"?(a,b)=>b.y-a.y:(a,b)=>a.y-b.y);
+  $("grid").innerHTML=L.length?L.map(card).join(""):`<div class="empty">Nothing here with these filters. ${fil!=="all"||q?"Try Show all, or clear the search.":""}</div>`;
+  stats();
+}
+function card(f){
+  const m=st(mine,f.id),s=m.s||"",who=Object.entries(everyone()).filter(([,x])=>st(x,f.id).s);
+  const btns=f.bad
+    ?`<button class="st" data-set="avoided" aria-pressed="${s==="avoided"}">Avoided it</button><button class="st caved" data-set="caved" aria-pressed="${s==="caved"}">Watched anyway</button>`
+    :`<button class="st" data-set="seen" aria-pressed="${s==="seen"}">✓ Watched</button><button class="st want" data-set="want" aria-pressed="${s==="want"}">Want to</button>`;
+  const fam=who.map(([k,x])=>{const v=st(x,f.id).s,lab={seen:"watched",want:"wants to watch",avoided:"avoided",caved:"watched anyway"}[v]||"";
+    return `<span class="av ${v==="want"?"want":""}" style="background:${col(k)}" title="${esc(nm(k))} ${lab}">${ini(k)}</span>`}).join("");
+  const nNotes=Object.values(everyone()).filter(x=>st(x,f.id).n).length;
+  return `<article class="tk ${f.bad?"bad":""} ${s==="seen"||s==="avoided"?"done":""}" data-id="${f.id}">
+  <div class="stub"><span>${f.y}</span></div>
+  <div class="body"><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p>
+  <div class="where">Where to watch: <b>${esc(f.w)}</b></div>
+  <div class="fam">${fam}${m.r?`<span class="stars" aria-label="Your rating ${m.r} of 5">${stars(m.r)}</span>`:""}${nNotes?`<span>· ${nNotes} family note${nNotes>1?"s":""}</span>`:""}</div>
+  <div class="row">${btns}<button class="notes" data-open>Notes${priv.f[f.id]?" 🔒":""} ›</button></div></div></article>`;
+}
+function stats(){
+  const nice=FILMS.filter(f=>!f.bad),bad=FILMS.filter(f=>f.bad);
+  const myN=nice.filter(f=>st(mine,f.id).s==="seen").length;
+  const famN=nice.filter(f=>seenBy(f).length).length;
+  const av=bad.filter(f=>st(mine,f.id).s==="avoided").length;
+  const want=nice.filter(f=>st(mine,f.id).s==="want").length;
+  $("stats").innerHTML=`<span class="stat"><b>${myN}</b>of 37 watched by you</span><span class="stat"><b>${famN}</b>of 37 watched by the family</span><span class="stat"><b>${want}</b>on your want list</span><span class="stat"><b>${av}</b>of 5 bravely avoided</span>`;
+  const ids=Object.keys(others);
+  $("who").textContent=db?(ids.length?`Tracking with ${ids.length} other family member${ids.length>1?"s":""}: ${ids.map(nm).join(", ")}.`:"Nobody else has ticked anything yet. Share this page with the family so they can join in."):"";
+  lights();
+}
+function lights(){
+  const s=$("lsvg"),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const nice=FILMS.filter(f=>!f.bad).sort((a,b)=>a.y-b.y),n=nice.length,PAL=["#ffd54a","#5fe0a6","#6fb7ff","#ff8fb1","#ffb35c"];
+  let path=`M0 10`;const pts=[];
+  for(let i=0;i<n;i++){const x=(i+.5)*W/n,y=10+Math.sin(i/n*Math.PI*4+Math.PI/2)*-6+22*Math.abs(Math.sin((i+.5)/n*Math.PI*3));pts.push([x,y])}
+  pts.forEach(([x,y])=>path+=` L${x.toFixed(1)} ${y.toFixed(1)}`);path+=` L${W} 10`;
+  const r=W<520?4.5:7;
+  s.innerHTML=`<path d="${path}" stroke="#2d1a1d" stroke-opacity=".55" stroke-width="2" fill="none"/>`+pts.map(([x,y],i)=>{
+    const f=nice[i],on=seenBy(f).length>0,c=PAL[i%5];
+    return `<g><title>${esc(f.t)} (${f.y})${on?" – watched":""}</title><rect x="${x-r*.45}" y="${y-1}" width="${r*.9}" height="${r*.7}" fill="#3a2a2c"/>`+
+    (on?`<circle cx="${x}" cy="${y+r*1.3}" r="${r*2.6}" fill="${c}" opacity=".4"/>`:"")+
+    `<ellipse cx="${x}" cy="${y+r*1.3}" rx="${r*.75}" ry="${r}" fill="${on?c:"rgba(60,10,20,.35)"}" ${on?`stroke="#fff" stroke-opacity=".7" stroke-width="1"`:""}/></g>`}).join("");
+}
+const lightsRO=new ResizeObserver(lights);lightsRO.observe($("lsvg"));
+
+/* saving */
+let saving=false,dirty=false,pDirty=false,pSaving=false;
+function persistLocal(){LS.set("cmt-local",{mine,priv})}
+async function saveMine(){
+  if(!db){persistLocal();return}
+  dirty=true;if(saving)return;saving=true;
+  while(dirty){dirty=false;try{await db.doc("marks/"+me).set({f:mine.f,at:Date.now()})}catch(e){onWriteErr(e);break}}
+  saving=false;
+}
+async function savePriv(){
+  if(!db){persistLocal();return true}
+  pDirty=true;if(pSaving)return;pSaving=true;let ok=true;
+  while(pDirty){pDirty=false;try{await db.doc("data/users/"+me+"/notes").set({f:priv.f})}catch(e){ok=false;onWriteErr(e);break}}
+  pSaving=false;return ok;
+}
+function onWriteErr(e){
+  if(e&&e.code==="invalid_argument"){canWrite=false;$("mode").textContent="You can look but not tick: ask whoever shared this page to make you a Contributor. Until then your changes are kept on this device only.";db=null;persistLocal()}
+  else toast("Couldn't save just now. Try again in a moment.");
+}
+function setState(id,val){
+  const cur=st(mine,id);const next={...cur};next.s=cur.s===val?"":val;
+  if(!next.s&&!next.r&&!next.n)delete mine.f[id];else mine.f={...mine.f,[id]:next};
+  saveMine();render();if(openId===id)openDlg(id,true);
+}
+
+/* dialog */
+const dlg=$("dlg");let tN,tP;
+function openDlg(id,keep){
+  const f=byId[id];openId=id;const m=st(mine,id),s=m.s||"";
+  const oth=Object.entries(others).filter(([,x])=>st(x,id).s||st(x,id).n||st(x,id).r);
+  const lab={seen:"Watched",want:"Wants to watch",avoided:"Avoided it",caved:"Watched it anyway"};
+  const seg=f.bad?[["avoided","Avoided it"],["caved","Watched anyway"]]:[["seen","✓ Watched"],["want","Want to"]];
+  const keepN=keep?$("dN")?.value:null,keepP=keep?$("dP")?.value:null;
+  dlg.innerHTML=`<div class="dh ${f.bad?"bad":""}"><div><h2 id="dTitle">${esc(f.t)}</h2><div>${f.y} · ${f.bad?"Naughty list":"Nice list"}</div></div><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="db"><p>${esc(f.d)}</p><p class="where">Where to watch: <b>${esc(f.w)}</b></p>
+  <div class="row">${seg.map(([v,t])=>`<button class="st ${v==="want"?"want":v==="caved"?"caved":""}" data-set="${v}" aria-pressed="${s===v}">${t}</button>`).join("")}</div>
+  <div><label id="rl">Your rating</label><div class="rate" role="group" aria-labelledby="rl">${[1,2,3,4,5].map(i=>`<button data-rate="${i}" class="${(m.r||0)>=i?"on":""}" aria-label="${i} star${i>1?"s":""}">★</button>`).join("")}</div></div>
+  <div><label for="dN">Family note <small>— everyone on this page can read it</small></label><textarea id="dN" placeholder="Best bit, who cried, would we watch again…"></textarea></div>
+  <div class="priv"><label for="dP">🔒 Private note <small>— only you can read this</small></label><textarea id="dP" placeholder="Just for you: honest thoughts, gift ideas, who fell asleep…"></textarea></div>
+  <div class="saved" id="dSaved"></div>
+  <div><label>The family</label><div class="others">${oth.length?oth.map(([k,x])=>{const o=st(x,id);return `<div class="oth"><span class="av" style="background:${col(k)}">${ini(k)}</span><div><b>${esc(nm(k))}</b> · ${esc(lab[o.s]||"No status")} ${o.r?`<span class="stars">${stars(o.r)}</span>`:""}${o.n?`<q>${esc(o.n)}</q>`:""}</div></div>`}).join(""):`<p class="where">${db?"Nobody else has marked this one yet.":"Family members show up here once the page is shared and saving online."}</p>`}</div></div></div>`;
+  $("dN").value=keepN??(m.n||"");$("dP").value=keepP??(priv.f[id]||"");
+  if(!dlg.open)dlg.showModal();
+}
+dlg.addEventListener("close",()=>{flushNotes();openId=null;render()});
+dlg.addEventListener("click",e=>{
+  if(e.target===dlg||e.target.closest("[data-close]"))return dlg.close();
+  const b=e.target.closest("[data-set]");if(b)return setState(openId,b.dataset.set);
+  const r=e.target.closest("[data-rate]");if(r){const id=openId,cur=st(mine,id),v=+r.dataset.rate;mine.f={...mine.f,[id]:{...cur,r:cur.r===v?0:v}};saveMine();openDlg(id,true);render()}
+});
+function flushNotes(){
+  if(!openId)return;clearTimeout(tN);clearTimeout(tP);
+  const id=openId,n=$("dN")?.value.trim()??"",p=$("dP")?.value.trim()??"";
+  const cur=st(mine,id);if((cur.n||"")!==n){mine.f={...mine.f,[id]:{...cur,n}};saveMine()}
+  if((priv.f[id]||"")!==p){const f2={...priv.f};if(p)f2[id]=p;else delete f2[id];priv.f=f2;savePriv()}
+}
+dlg.addEventListener("input",e=>{
+  const done=()=>{$("dSaved").textContent="Saved ✓";setTimeout(()=>{const el=$("dSaved");if(el)el.textContent=""},1500)};
+  if(e.target.id==="dN"){clearTimeout(tN);tN=setTimeout(()=>{const id=openId,cur=st(mine,id),n=$("dN").value.trim();if((cur.n||"")!==n){mine.f={...mine.f,[id]:{...cur,n}};saveMine();done()}},900)}
+  if(e.target.id==="dP"){clearTimeout(tP);tP=setTimeout(()=>{const id=openId,p=$("dP").value.trim();if((priv.f[id]||"")!==p){const f2={...priv.f};if(p)f2[id]=p;else delete f2[id];priv.f=f2;savePriv();done()}},900)}
+});
+
+$("grid").addEventListener("click",e=>{
+  const c=e.target.closest(".tk");if(!c)return;
+  const b=e.target.closest("[data-set]");if(b)return setState(c.dataset.id,b.dataset.set);
+  if(e.target.closest("[data-open]")||e.target.closest("h3"))openDlg(c.dataset.id);
+});
+$("tNice").onclick=()=>{tab="nice";LS.set("cmt-tab",tab);render()};
+$("tBad").onclick=()=>{tab="bad";LS.set("cmt-tab",tab);render()};
+$("fil").onchange=()=>{LS.set("cmt-fil",$("fil").value);render()};
+$("sort").onchange=()=>{LS.set("cmt-sort",$("sort").value);render()};
+$("q").oninput=render;
+render();
+
+/* connect to shared storage */
+(async()=>{
+  const timer=setTimeout(()=>{if(!db)$("mode").textContent="Still connecting… your ticks are being kept on this device for now."},10000);
+  try{
+    [db,user]=await Promise.all([window.claude?.use("db"),window.claude?.use("user")]);
+    const id=user&&await user.id();
+    if(!db||!id){db=null;clearTimeout(timer);$("mode").textContent="Saving on this device only. Open the page from claude.ai, signed in, to share progress with the family.";return}
+    me=id;
+    if(user.can&&(await user.can("data.write"))===false){canWrite=false;db=null;clearTimeout(timer);$("mode").textContent="You can look but not tick: ask whoever shared this page to make you a Contributor. Changes are kept on this device only.";return}
+    const hadLocal=Object.keys(mine.f).length||Object.keys(priv.f).length;
+    let firstMine=true,firstPriv=true;
+    db.collection("marks").onSnapshot(async snap=>{
+      if(!snap.metadata.fromCache){clearTimeout(timer);if($("mode").textContent.startsWith("Still"))$("mode").textContent=""}
+      const o={};for(const d of snap.docs){const v=d.data()||{};const f=v.f&&typeof v.f==="object"?v.f:{};if(d.id===me){if(firstMine&&!snap.metadata.hasPendingWrites){firstMine=false;mine={f:hadLocal&&!Object.keys(f).length?mine.f:{...f}};if(hadLocal&&!Object.keys(f).length)saveMine()}}else o[d.id]={f}}
+      if(firstMine&&!snap.metadata.fromCache){firstMine=false;if(Object.keys(mine.f).length)saveMine()}
+      others=o;
+      const ids=Object.keys(o);if(ids.length&&user.profiles){try{const ps=await user.profiles(ids);for(const k of ids)names[k]=(ps&&ps[k]&&ps[k].name)||""}catch{}}
+      if(!dlg.open)render();else{stats()}
+    },e=>{clearTimeout(timer);$("mode").textContent="Lost the connection to the family list. Reload the page to reconnect."});
+    db.doc("data/users/"+me+"/notes").onSnapshot(d=>{
+      if(!firstPriv)return;
+      if(d.metadata.fromCache&&!d.exists)return;
+      firstPriv=false;const v=d.exists?d.data():null;
+      if(v&&v.f&&typeof v.f==="object")priv={f:{...v.f}};else if(Object.keys(priv.f).length)savePriv();else priv={f:{}};
+      if(!dlg.open)render();
+    },()=>{});
+  }catch(e){clearTimeout(timer);db=null;$("mode").textContent="Saving on this device only."}
+})();
+}
+</script>
+</body>
+</html>
