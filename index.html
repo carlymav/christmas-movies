@@ -165,6 +165,15 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(
 .dh.favc{background:var(--pine)}
 .dpic.pst{object-fit:contain;background:#111}
 .rm{border:0;background:none;color:var(--red);font-weight:800;min-height:44px;padding:0;justify-self:start}
+.ebox{border:2px dashed var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.ebox input,.ebox textarea{width:100%;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px}
+.ebox label{margin-bottom:2px}
+.ebox .chk{display:flex;align-items:flex-start;font-weight:600}.ebox .chk input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;padding:0}
+.epic{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.epic img,.epic .nt{width:72px;height:106px;object-fit:cover;border-radius:8px;background:var(--chip)}
+.upl{position:relative;overflow:hidden;display:inline-grid;place-items:center;cursor:pointer}
+.upl input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.rmc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}
 .saved{font-size:13px;color:var(--pine);font-weight:700;min-height:1.2em}
 @media(max-width:600px){.bar{position:static}.tabs{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;width:100%}.tabs button{white-space:nowrap;padding:9px 8px}#addBtn{flex:1 1 100%}.hero{grid-template-columns:1fr;justify-items:start}.mascot{width:96px;position:absolute;top:10px;right:8px}.hero h1,.hero .sub{padding-inline-end:110px}.hero .sub{padding-inline-end:0}.hero h1{padding-inline-end:120px}.stats{display:grid;grid-template-columns:1fr 1fr;width:100%}.stat{font-size:13px;line-height:1.25}.stat b{font-size:22px;display:block}}
 </style>
@@ -471,6 +480,50 @@ function delView(id,i){
 
 /* dialog */
 const dlg=$("dlg");let tN,tP;
+let editId=null,rmAsk=null,ED=null;
+function editHtml(f){
+  if(editId!==f.id){
+    return `<div class="row"><button class="st" data-edit>✎ Fix details or picture</button>${rmAsk===f.id?`<span class="rmc">Remove it${db?" for everyone":""}? <button class="btn" data-rmyes>Yes, remove</button><button class="btn alt" data-rmno>Keep it</button></span>`:`<button class="st" data-rmask>Remove this movie</button>`}</div>`;
+  }
+  const cur=ED.pic===undefined?(FIMG[f.doc]||f.img):ED.pic;
+  return `<div class="ebox"><b>Fix this movie</b>
+  <div class="frow"><div style="flex:1 1 220px"><label for="eT">Title</label><input id="eT" maxlength="120" value="${esc(ED.t)}"></div><div style="flex:0 1 110px"><label for="eY">Year</label><input id="eY" inputmode="numeric" maxlength="4" value="${esc(ED.y)}"></div></div>
+  <div><label for="eD">Description</label><textarea id="eD" maxlength="600">${esc(ED.d)}</textarea></div>
+  <div><label>Picture</label><div class="epic">${cur?`<img src="${esc(cur)}" alt="Current picture">`:`<span class="nt"></span>`}<label class="btn alt upl">Upload a picture<input type="file" id="eP" accept="image/*"></label>${cur?`<button type="button" class="st" data-pclear>Remove picture</button>`:""}</div>
+  <p class="hint">Save a picture from anywhere, such as the movie's IMDb page, then upload it here.</p></div>
+  ${db?`<div><label for="eR">Rotten Tomatoes link <small>— optional, if the lookup found the wrong movie</small></label><input id="eR" placeholder="https://www.rottentomatoes.com/m/…" value="${esc(ED.r)}"></div>
+  <label class="chk"><input type="checkbox" id="eL" ${ED.look?"checked":""}> Look it up again (Rotten Tomatoes, then Wikipedia); replaces the description and scores</label>`:""}
+  <div class="frow"><button type="button" class="btn" data-esave>Save changes</button><button type="button" class="btn alt" data-ecancel>Cancel</button></div></div>`;
+}
+async function readPic(file){
+  if(!file||!/^image\//.test(file.type))throw new Error("not an image");
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});
+    const sc=Math.min(1,400/img.naturalWidth,600/img.naturalHeight),c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(img.naturalWidth*sc));c.height=Math.max(1,Math.round(img.naturalHeight*sc));
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    let q=.82,out=c.toDataURL("image/jpeg",q);while(out.length>200000&&q>.4){q-=.14;out=c.toDataURL("image/jpeg",q)}
+    return out;
+  }finally{URL.revokeObjectURL(url)}
+}
+async function saveEdit(f){
+  const title=(ED.t||"").trim().slice(0,120)||f.t,yr=parseInt(ED.y,10),year=yr>1890&&yr<2100?yr:null,desc=(ED.d||"").trim().slice(0,600);
+  const sm=String(ED.r||"").match(/rottentomatoes\.com\/m\/([a-z0-9_\-]+)/i),slug=sm?sm[1].toLowerCase():null;
+  if(ED.r&&!slug)return toast("That doesn't look like a Rotten Tomatoes movie link");
+  if(f.status==="local"){
+    LOCAL=LOCAL.map(a=>"loc-"+a.id!==f.id?a:{...a,title,year,blurb:desc,...(ED.pic!==undefined?{img:ED.pic}:{})});
+    LS.set("cmt-adds",LOCAL);syncAdds();editId=null;openDlg(f.id);render();return toast("Saved");
+  }
+  const look=ED.look||!!slug,upd={title,year,synopsis:desc};
+  if(slug)upd.rtslug=slug;
+  if(look)upd.status="pending";else if(f.status==="notfound")upd.status="ready";
+  try{
+    if(ED.pic!==undefined){if(ED.pic){await db.doc("addimg/"+f.doc).set({src:ED.pic});upd.ownpic=true}else{await db.doc("addimg/"+f.doc).delete();upd.ownpic=false}}
+    await db.doc("adds/"+f.doc).update(upd);
+    editId=null;openDlg(f.id,true);toast(look?"Saved. Looking it up again…":"Saved");if(look)fetchNow(true);
+  }catch(err){toast(err&&err.code==="quota_exceeded"?"Storage is full.":"Couldn't save just now. Try again in a moment.")}
+}
 function openDlg(id,keep){
   const f=getF(id);if(!f)return;openId=id;const m=st(mine,id),s=m.s||"";
   const oth=Object.entries(others).filter(([,x])=>famLab(f,st(x,id))||st(x,id).n||st(x,id).r);
@@ -481,7 +534,7 @@ function openDlg(id,keep){
   const keepN=keep?$("dN")?.value:null,keepP=keep?$("dP")?.value:null;
   dlg.innerHTML=`<div class="dh ${f.bad?"bad":""} ${f.fav?"favc":""}"><div><h2 id="dTitle">${esc(f.t)}</h2><div>${esc(f.y)}${f.y?" · ":""}${f.fav?(f.status==="local"?"Added on this device":f.by===me?"Added by you":"Added by "+esc(nm(f.by))):f.bad?"Naughty list":"Nice list"}</div></div><button class="x" data-close aria-label="Close">×</button></div>
   ${f.fav?((FIMG[f.doc]||f.img)?`<img class="dpic pst" src="${esc(FIMG[f.doc]||f.img)}" alt="Poster for ${esc(f.t)}">`:""):`<img class="dpic" src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}">`}
-  <div class="db"><p>${esc(f.d||(f.status==="pending"?"Details are on their way from Rotten Tomatoes.":""))}</p>${f.fav?(f.wiki?`<div class="rates"><a class="rb" href="https://en.wikipedia.org/wiki/${encodeURIComponent(f.wiki.replace(/ /g,"_"))}" target="_blank" rel="noopener">Wikipedia page ›</a></div>`:""):`<p class="where">Where to watch: <b>${esc(f.w)}</b></p>`}${rates(f,true)}
+  <div class="db">${f.fav?editHtml(f):""}<p>${esc(f.d||(f.status==="pending"?"Details are on their way from Rotten Tomatoes.":""))}</p>${f.fav?(f.wiki?`<div class="rates"><a class="rb" href="https://en.wikipedia.org/wiki/${encodeURIComponent(f.wiki.replace(/ /g,"_"))}" target="_blank" rel="noopener">Wikipedia page ›</a></div>`:""):`<p class="where">Where to watch: <b>${esc(f.w)}</b></p>`}${rates(f,true)}
   <div class="row">${seg.map(([v,t])=>`<button class="st ${v==="want"?"want":v==="caved"?"caved":""}" data-set="${v}" aria-pressed="${pr[v]}">${t}</button>`).join("")}${hb}</div>
   <div><label for="dD">${f.bad?"Dates you watched it anyway":"Dates you watched it"} <small>— add every rewatch</small></label>
   <div class="views">${V.length?V.map((d,i)=>`<span class="vd">${esc(fdate(d,true))}<button data-delv="${i}" aria-label="Remove ${esc(fdate(d,true))}">×</button></span>`).join(""):`<span class="hint">${W?"Watched, but no date recorded yet.":"No viewings yet."}</span>`}</div>
@@ -490,16 +543,28 @@ function openDlg(id,keep){
   <div><label for="dN">Family note <small>— everyone on this page can read it</small></label><textarea id="dN" placeholder="Best bit, who cried, would we watch again…"></textarea></div>
   <div class="priv"><label for="dP">🔒 Private note <small>— only you can read this</small></label><textarea id="dP" placeholder="Just for you: honest thoughts, gift ideas, who fell asleep…"></textarea></div>
   <div class="saved" id="dSaved"></div>
-  <div><label>The family</label><div class="others">${oth.length?oth.map(([k,x])=>{const o=st(x,id);return `<div class="oth"><span class="av" style="background:${col(k)}">${ini(k)}</span><div><b>${esc(nm(k))}</b> · ${esc(famLab(f,o)||"No status")} ${o.r?`<span class="stars">${stars(o.r)}</span>`:""}${o.n?`<q>${esc(o.n)}</q>`:""}</div></div>`}).join(""):`<p class="where">${db?"Nobody else has marked this one yet.":"Family members show up here once the page is shared and saving online."}</p>`}</div></div>${f.fav&&(f.status==="local"||(db&&(f.by===me||isOwner)))?`<button class="rm" data-rmfav>Remove this movie from our additions</button>`:""}</div>`;
+  <div><label>The family</label><div class="others">${oth.length?oth.map(([k,x])=>{const o=st(x,id);return `<div class="oth"><span class="av" style="background:${col(k)}">${ini(k)}</span><div><b>${esc(nm(k))}</b> · ${esc(famLab(f,o)||"No status")} ${o.r?`<span class="stars">${stars(o.r)}</span>`:""}${o.n?`<q>${esc(o.n)}</q>`:""}</div></div>`}).join(""):`<p class="where">${db?"Nobody else has marked this one yet.":"Family members show up here once the page is shared and saving online."}</p>`}</div></div></div>`;
   $("dN").value=keepN??(m.n||"");$("dP").value=keepP??(priv.f[id]||"");
   if(!dlg.open)dlg.showModal();
 }
-dlg.addEventListener("close",()=>{flushNotes();openId=null;render()});
+dlg.addEventListener("close",()=>{flushNotes();openId=null;editId=null;rmAsk=null;render()});
+dlg.addEventListener("input",e=>{if(!ED||editId!==openId)return;const t=e.target;if(t.id==="eT")ED.t=t.value;else if(t.id==="eY")ED.y=t.value;else if(t.id==="eD")ED.d=t.value;else if(t.id==="eR")ED.r=t.value});
+dlg.addEventListener("change",async e=>{
+  if(!ED||editId!==openId)return;
+  if(e.target.id==="eL"){ED.look=e.target.checked;return}
+  if(e.target.id==="eP"){try{ED.pic=await readPic(e.target.files[0]);openDlg(openId,true)}catch{toast("Couldn't read that picture. Try a JPEG or PNG.")}}
+});
 dlg.addEventListener("click",e=>{
   if(e.target===dlg||e.target.closest("[data-close]"))return dlg.close();
   const b=e.target.closest("[data-set]");if(b)return setState(openId,b.dataset.set);
   if(e.target.closest("[data-addv]"))return addView(openId,$("dD").value);
-  if(e.target.closest("[data-rmfav]"))return rmFav(openId);
+  if(e.target.closest("[data-rmask]")){rmAsk=openId;return openDlg(openId,true)}
+  if(e.target.closest("[data-rmno]")){rmAsk=null;return openDlg(openId,true)}
+  if(e.target.closest("[data-rmyes]")){rmAsk=null;return rmFav(openId)}
+  if(e.target.closest("[data-edit]")){const f=getF(openId);editId=openId;rmAsk=null;ED={t:f.t,y:f.y||"",d:f.d||"",r:"",pic:undefined,look:false};return openDlg(openId,true)}
+  if(e.target.closest("[data-ecancel]")){editId=null;return openDlg(openId,true)}
+  if(e.target.closest("[data-pclear]")){ED.pic=null;return openDlg(openId,true)}
+  if(e.target.closest("[data-esave]"))return saveEdit(getF(openId));
   if(e.target.closest("[data-heart]"))return toggleHeart(openId);
   const dv=e.target.closest("[data-delv]");if(dv)return delView(openId,+dv.dataset.delv);
   const r=e.target.closest("[data-rate]");if(r){const id=openId,cur=st(mine,id),v=+r.dataset.rate;mine.f={...mine.f,[id]:{...cur,r:cur.r===v?0:v}};saveMine();openDlg(id,true);render()}
@@ -530,10 +595,10 @@ $("tAdd").onclick=()=>{tab="add";LS.set("cmt-tab",tab);render()};
 /* adding movies and favorites */
 const aDlg=$("aDlg"),fMsg=t=>{$("fMsg").textContent=t};
 let LOCAL=LS.get("cmt-adds",[]);if(!Array.isArray(LOCAL))LOCAL=[];
-const okImg=u=>typeof u==="string"&&/^https:\/\/upload\.wikimedia\.org\/[^\s"'<>]+$/.test(u)?u:null;
+const okImg=u=>typeof u==="string"&&(/^https:\/\/(upload|thumb)\.wikimedia\.org\/[^\s"'<>]+$/.test(u)||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))?u:null;
 const localAdd=a=>({id:"loc-"+a.id,doc:null,fav:true,bad:false,t:String(a.title||"").slice(0,120)||"Untitled",y:Number.isInteger(a.year)?a.year:"",d:typeof a.blurb==="string"?a.blurb.slice(0,300):"",w:"",by:me,status:"local",at:+a.at||0,rt:null,img:okImg(a.img),wiki:typeof a.wiki==="string"?a.wiki.slice(0,200):""});
 async function wikiSearch(q){
-  const u="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=0&gsrlimit=10&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=200&gsrsearch="+encodeURIComponent(q+" film");
+  const u="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=0&gsrlimit=10&prop=pageimages%7Cdescription&piprop=thumbnail&pilicense=any&pithumbsize=200&gsrsearch="+encodeURIComponent(q+" film");
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
   try{
     const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw new Error("http "+r.status);
@@ -670,6 +735,7 @@ render();
     syncAdds();
     db.collection("adds").onSnapshot(async snap=>{
       DBADDS=snap.docs.filter(d=>d.exists).map(favFrom);syncAdds();
+      if(dlg.open&&openId&&openId.startsWith("add-")&&editId!==openId){if(getF(openId))openDlg(openId,true);else dlg.close()}
       const ids=[...new Set(ADDS.map(f=>f.by).filter(x=>x&&x!==me&&!(x in names)))];
       if(ids.length&&user.profiles){try{const ps=await user.profiles(ids);for(const k of ids)names[k]=(ps&&ps[k]&&ps[k].name)||""}catch{}}
       if(favFirst&&!snap.metadata.fromCache){favFirst=false;if(isOwner&&ADDS.some(f=>f.status==="pending"&&Date.now()-f.at>120000))setTimeout(()=>fetchNow(false),1500)}
@@ -677,7 +743,7 @@ render();
     },()=>{});
     db.collection("addimg").onSnapshot(snap=>{
       const o={};for(const d of snap.docs){const v=d.data()||{};if(typeof v.src==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v.src))o[d.id]=v.src}
-      FIMG=o;if(!dlg.open)render();
+      FIMG=o;if(!dlg.open)render();else if(openId&&openId.startsWith("add-")&&editId!==openId)openDlg(openId,true);
     },()=>{});
     db.doc("data/users/"+me+"/notes").onSnapshot(d=>{
       if(!firstPriv)return;
