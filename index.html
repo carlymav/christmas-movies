@@ -68,6 +68,13 @@ main{max-width:1240px;margin:0 auto}
 .tk p{margin:0;font-size:15px;color:var(--soft)}
 .where{font-size:13px;color:var(--soft)}
 .where b{color:var(--ink);font-weight:700}
+.rates{display:flex;flex-wrap:wrap;gap:6px}
+.rb{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:13px;color:var(--soft);text-decoration:none;white-space:nowrap;min-height:30px}
+.rb:hover{border-color:var(--soft)}
+.rb b{color:var(--ink);font-weight:800}
+.rb.imdb i{font-style:normal;background:#f5c518;color:#000;font-weight:800;border-radius:3px;padding:0 4px;font-size:11px}
+.rb svg{width:15px;height:15px;flex:none}
+.rb small{font-size:12px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:auto}
 .st{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;min-height:40px;font-size:14px;font-weight:700}
 .st[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
@@ -154,6 +161,9 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(
     <option value="old">Oldest first</option>
     <option value="new">Newest first</option>
     <option value="az">A to Z</option>
+    <option value="imdb">Highest IMDb</option>
+    <option value="critics">Highest critics' score</option>
+    <option value="audience">Highest audience score</option>
   </select>
   <input type="search" id="q" placeholder="Search titles" aria-label="Search titles">
 </div></div>
@@ -162,7 +172,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(
   <div class="mode" id="mode"></div>
   <p class="intro" id="intro"></p>
   <div class="grid" id="grid"></div>
-  <p class="note">The film list and where-to-watch details come from the critics' "best Christmas films of all time (and the five worst)" list, updated December 2026; streaming availability changes, so check before movie night. Private notes are stored in your own space, which nobody else on this page can read, the page owner included.</p>
+  <p class="note">The film list and where-to-watch details come from the critics' "best Christmas films of all time (and the five worst)" list, updated December 2026; streaming availability changes, so check before movie night. IMDb ratings come from IMDb's published ratings data and critics' and audience scores from Rotten Tomatoes, both checked on 6 December 2026; tap a score to open that site. Private notes are stored in your own space, which nobody else on this page can read, the page owner included.</p>
 </main>
 
 <dialog id="dlg" aria-labelledby="dTitle"></dialog>
@@ -216,6 +226,12 @@ const BAD=[
 ["hotfrosty","Hot Frosty",2024,"A snowman comes to life as a hunk. Painfully unfunny, for 92 long minutes.","Netflix"],
 ["karma","Christmas Karma",2025,"A garish Christmas Carol with celebrity ghosts; a contender for the worst adaptation ever.","In cinemas"]
 ];
+const RAT={"shop":["tt0033045",8.0,45428,"the_shop_around_the_corner",99,91],"stlouis":["tt0037059",7.5,31718,"meet_me_in_st_louis",99,86],"wonderful":["tt0038650",8.6,564786,"its_a_wonderful_life",94,95],"connecticut":["tt0037595",7.3,14061,"christmas_in_connecticut",100,77],"bishop":["tt0039190",7.6,24295,"bishops_wife",83,81],"miracle47":["tt0039628",7.9,60706,"miracle_on_34th_street",96,87],"scrooge":["tt0044008",8.1,29717,"a_christmas_carol_1951",91,89],"white":["tt0047673",7.6,57932,"white_christmas",75,89],"charlie":["tt0059026",8.3,51597,"a_charlie_brown_christmas",86,93],"blackx":["tt0071222",7.1,57730,"black_christmas_1974",74,76],"fanny":["tt0083922",8.1,72234,"fanny_and_alexander",100,94],"trading":["tt0086465",7.5,186055,"trading_places",86,85],"gremlins":["tt0087363",7.3,280797,"gremlins",87,78],"diehard":["tt0095016",8.2,1046997,"die_hard",94,94],"vacation":["tt0097958",7.5,251522,"national_lampoons_christmas_vacation",72,86],"edward":["tt0099487",7.8,575222,"edward_scissorhands",93,91],"homealone":["tt0099785",7.8,763688,"home_alone",66,81],"batman":["tt0103776",7.1,355265,"batman_returns",82,73],"muppet":["tt0104940",7.8,84401,"muppet_christmas_carol",79,86],"nightmare":["tt0107688",7.9,422043,"the_nightmare_before_christmas",95,91],"miracle94":["tt0110527",6.7,52189,"miracle_on_34th_street_1994",59,62],"potter":["tt0241527",7.7,977813,"harry_potter_and_the_sorcerers_stone",80,82],"serendipity":["tt0240890",6.9,134076,"serendipity",57,79],"badsanta":["tt0307987",7.0,169798,"bad_santa",78,75],"tokyo":["tt0388473",7.8,56480,"tokyo_godfathers",92,91],"elf":["tt0319343",7.1,353202,"elf",85,79],"kkbb":["tt0373469",7.4,252627,"kiss_kiss_bang_bang",86,87],"holiday":["tt0457939",7.0,374779,"the_holiday",52,80],"arthur":["tt1430607",7.1,74890,"arthur_christmas",93,77],"tangerine":["tt3824458",7.1,43982,"tangerine_2015",96,76],"krampus":["tt3850590",6.2,96615,"krampus_2015",67,52],"carol":["tt2402927",7.3,155950,"carol",94,75],"grinch":["tt2709692",6.4,117566,"the_grinch",60,54],"chronicles":["tt2990140",7.0,96092,"the_christmas_chronicles",67,76],"klaus":["tt4729430",8.2,246486,"klaus",95,96],"holdovers":["tt14849194",7.9,277700,"the_holdovers",97,92],"thatxmas":["tt14855468",6.8,21267,"that_christmas",67,73],"loveact":["tt0314331",7.5,588342,"love_actually",65,72],"fredclaus":["tt0486583",5.7,52019,"fred_claus",19,45],"prince":["tt7608418",5.8,23904,"a_christmas_prince",73,49],"hotfrosty":["tt32359447",5.3,16863,"hot_frosty",77,51],"karma":["tt20723376",4.6,789,"christmas_karma",22,49]};
+const TOM=v=>v>=60?'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9.5" r="6" fill="#fa320a"/><path d="M5 4.5q3-2 6 0-1.5 1.6-3 1.1Q6.5 6 5 4.5z" fill="#00912d"/></svg>':'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.6 3.4 3.7-1-1.6 3.4 3 2.2-3.7.5.4 3.7L8 12l-3.4 2.2.4-3.7-3.7-.5 3-2.2-1.6-3.4 3.7 1z" fill="#0ac855"/></svg>';
+const POP=v=>`<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="5" r="2.6" fill="${v>=60?"#ffe9b8":"#cfd6d2"}"/><circle cx="8" cy="4" r="2.8" fill="${v>=60?"#ffe9b8":"#cfd6d2"}"/><circle cx="11" cy="5" r="2.6" fill="${v>=60?"#ffe9b8":"#cfd6d2"}"/><path d="M3 6.5h10l-1.4 8H4.4z" fill="${v>=60?"#fa320a":"#7d8a84"}"/><path d="M6.3 6.5h1.4v8H6.6zM9.6 6.5h1.4l-.3 8H9.4z" fill="#fff"/></svg>`;
+const kfmt=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"m":n>=1e3?Math.round(n/1e3)+"k":String(n);
+function rates(f,full){const r=RAT[f.id];if(!r)return"";const [tt,im,votes,slug,c,a]=r;
+  return `<div class="rates"><a class="rb imdb" href="https://www.imdb.com/title/${tt}/" target="_blank" rel="noopener" title="IMDb user rating, ${votes.toLocaleString()} votes"><i>IMDb</i><b>${im.toFixed(1)}</b>${full?`<small>/10 · ${kfmt(votes)} votes</small>`:""}</a><a class="rb" href="https://www.rottentomatoes.com/m/${slug}" target="_blank" rel="noopener" title="Rotten Tomatoes critics (Tomatometer)">${TOM(c)}<b>${c}%</b>${full?"<small>critics</small>":""}</a><a class="rb" href="https://www.rottentomatoes.com/m/${slug}" target="_blank" rel="noopener" title="Rotten Tomatoes audience (Popcornmeter)">${POP(a)}<b>${a}%</b>${full?"<small>audience</small>":""}</a></div>`}
 const mk=(r,bad)=>({id:r[0],t:r[1],y:r[2],d:r[3],w:r[4],bad});
 const FILMS=[...NICE.map(r=>mk(r,false)),...BAD.map(r=>mk(r,true))];
 const byId=Object.fromEntries(FILMS.map(f=>[f.id,f]));
@@ -252,7 +268,8 @@ function render(){
     if(fil==="mine")return s==="seen"||s==="caved";
     if(fil==="want")return s==="want";
     if(fil==="nobody")return seenBy(f).length===0;return true});
-  L.sort(so==="az"?(a,b)=>a.t.localeCompare(b.t):so==="new"?(a,b)=>b.y-a.y:(a,b)=>a.y-b.y);
+  const rk={imdb:1,critics:4,audience:5}[so];
+  L.sort(rk?(a,b)=>(RAT[b.id]?.[rk]??0)-(RAT[a.id]?.[rk]??0)||a.y-b.y:so==="az"?(a,b)=>a.t.localeCompare(b.t):so==="new"?(a,b)=>b.y-a.y:(a,b)=>a.y-b.y);
   $("grid").innerHTML=L.length?L.map(card).join(""):`<div class="empty">Nothing here with these filters. ${fil!=="all"||q?"Try Show all, or clear the search.":""}</div>`;
   stats();
 }
@@ -268,6 +285,7 @@ function card(f){
   <div class="stub"><span>${f.y}</span></div>
   <div class="body"><div class="pic"><img src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}" loading="lazy" width="640" height="400"><button data-open aria-label="Open notes for ${esc(f.t)}" tabindex="-1"></button>${s?`<span class="stamp ${s}">${{seen:"✓ Watched",want:"Want to watch",avoided:"Avoided!",caved:"Caved"}[s]}</span>`:""}</div><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p>
   <div class="where">Where to watch: <b>${esc(f.w)}</b></div>
+  ${rates(f)}
   <div class="fam">${fam}${m.r?`<span class="stars" aria-label="Your rating ${m.r} of 5">${stars(m.r)}</span>`:""}${nNotes?`<span>· ${nNotes} family note${nNotes>1?"s":""}</span>`:""}</div>
   <div class="row">${btns}<button class="notes" data-open>Notes${priv.f[f.id]?" 🔒":""} ›</button></div></div></article>`;
 }
@@ -332,7 +350,7 @@ function openDlg(id,keep){
   const keepN=keep?$("dN")?.value:null,keepP=keep?$("dP")?.value:null;
   dlg.innerHTML=`<div class="dh ${f.bad?"bad":""}"><div><h2 id="dTitle">${esc(f.t)}</h2><div>${f.y} · ${f.bad?"Naughty list":"Nice list"}</div></div><button class="x" data-close aria-label="Close">×</button></div>
   <img class="dpic" src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}">
-  <div class="db"><p>${esc(f.d)}</p><p class="where">Where to watch: <b>${esc(f.w)}</b></p>
+  <div class="db"><p>${esc(f.d)}</p><p class="where">Where to watch: <b>${esc(f.w)}</b></p>${rates(f,true)}
   <div class="row">${seg.map(([v,t])=>`<button class="st ${v==="want"?"want":v==="caved"?"caved":""}" data-set="${v}" aria-pressed="${s===v}">${t}</button>`).join("")}</div>
   <div><label id="rl">Your rating</label><div class="rate" role="group" aria-labelledby="rl">${[1,2,3,4,5].map(i=>`<button data-rate="${i}" class="${(m.r||0)>=i?"on":""}" aria-label="${i} star${i>1?"s":""}">★</button>`).join("")}</div></div>
   <div><label for="dN">Family note <small>— everyone on this page can read it</small></label><textarea id="dN" placeholder="Best bit, who cried, would we watch again…"></textarea></div>
