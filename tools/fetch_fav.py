@@ -5,7 +5,7 @@ Usage: python3 -I tools/fetch_fav.py "Film title" 1996
        python3 -I tools/fetch_fav.py --batch favs_dump.txt results.json
 
 Batch mode reads documents saved by db_query (as_file) from the artifact's
-"favs" collection, looks up every one whose status is "pending", and writes
+"adds" collection, looks up every one whose status is "pending", and writes
 {doc_id: result} to results.json, so titles never pass through a shell.
 
 Prints {"ok": true, slug, url, title, year, synopsis, critics, audience, poster}
