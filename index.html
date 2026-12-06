@@ -140,6 +140,8 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);background:var(
 .choices{display:grid;gap:8px;margin:14px 0 10px}
 .ch{display:block;text-align:start;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;width:100%}
 .ch[aria-pressed=true]{border-color:var(--pine);background:color-mix(in srgb,var(--pine) 10%,var(--bg))}
+.ch.wt{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center}
+.ch img,.ch .nt{width:46px;height:68px;object-fit:cover;border-radius:6px;background:var(--chip)}
 .ch b{font-size:16px}.ch span{display:block;font-size:14px;color:var(--soft)}
 .fmsg{font-size:14px;color:var(--soft);margin-top:8px;min-height:1.2em}
 .pic.pst img.bgb{position:absolute;inset:0;filter:blur(14px) brightness(.7);transform:scale(1.2)}
@@ -368,7 +370,7 @@ function render(){
 function picHtml(f){
   const lab=`Open notes for ${esc(f.t)}`;
   if(!f.fav)return `<div class="pic"><img src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}" loading="lazy" width="640" height="400">`;
-  const src=FIMG[f.doc];
+  const src=FIMG[f.doc]||f.img;
   if(src)return `<div class="pic pst"><img class="bgb" src="${esc(src)}" alt=""><img class="fg" src="${esc(src)}" alt="Poster for ${esc(f.t)}">`;
   return `<div class="pic"><div class="ph"><div>${esc(f.t)}<small>${f.status==="pending"?"Fetching poster…":f.status==="local"?"Added on this device":"No poster"}</small></div></div>`;
 }
@@ -478,8 +480,8 @@ function openDlg(id,keep){
   const hb=`<button class="st hrt" data-heart aria-pressed="${isFav(m)}">${isFav(m)?"♥ My favorite":"♡ Add to my favorites"}</button>`;
   const keepN=keep?$("dN")?.value:null,keepP=keep?$("dP")?.value:null;
   dlg.innerHTML=`<div class="dh ${f.bad?"bad":""} ${f.fav?"favc":""}"><div><h2 id="dTitle">${esc(f.t)}</h2><div>${esc(f.y)}${f.y?" · ":""}${f.fav?(f.status==="local"?"Added on this device":f.by===me?"Added by you":"Added by "+esc(nm(f.by))):f.bad?"Naughty list":"Nice list"}</div></div><button class="x" data-close aria-label="Close">×</button></div>
-  ${f.fav?(FIMG[f.doc]?`<img class="dpic pst" src="${esc(FIMG[f.doc])}" alt="Poster for ${esc(f.t)}">`:""):`<img class="dpic" src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}">`}
-  <div class="db"><p>${esc(f.d||(f.status==="pending"?"Details are on their way from Rotten Tomatoes.":""))}</p>${f.fav?"":`<p class="where">Where to watch: <b>${esc(f.w)}</b></p>`}${rates(f,true)}
+  ${f.fav?((FIMG[f.doc]||f.img)?`<img class="dpic pst" src="${esc(FIMG[f.doc]||f.img)}" alt="Poster for ${esc(f.t)}">`:""):`<img class="dpic" src="img/${f.id}.jpg" alt="Still from ${esc(f.t)}">`}
+  <div class="db"><p>${esc(f.d||(f.status==="pending"?"Details are on their way from Rotten Tomatoes.":""))}</p>${f.fav?(f.wiki?`<div class="rates"><a class="rb" href="https://en.wikipedia.org/wiki/${encodeURIComponent(f.wiki.replace(/ /g,"_"))}" target="_blank" rel="noopener">Wikipedia page ›</a></div>`:""):`<p class="where">Where to watch: <b>${esc(f.w)}</b></p>`}${rates(f,true)}
   <div class="row">${seg.map(([v,t])=>`<button class="st ${v==="want"?"want":v==="caved"?"caved":""}" data-set="${v}" aria-pressed="${pr[v]}">${t}</button>`).join("")}${hb}</div>
   <div><label for="dD">${f.bad?"Dates you watched it anyway":"Dates you watched it"} <small>— add every rewatch</small></label>
   <div class="views">${V.length?V.map((d,i)=>`<span class="vd">${esc(fdate(d,true))}<button data-delv="${i}" aria-label="Remove ${esc(fdate(d,true))}">×</button></span>`).join(""):`<span class="hint">${W?"Watched, but no date recorded yet.":"No viewings yet."}</span>`}</div>
@@ -528,7 +530,19 @@ $("tAdd").onclick=()=>{tab="add";LS.set("cmt-tab",tab);render()};
 /* adding movies and favorites */
 const aDlg=$("aDlg"),fMsg=t=>{$("fMsg").textContent=t};
 let LOCAL=LS.get("cmt-adds",[]);if(!Array.isArray(LOCAL))LOCAL=[];
-const localAdd=a=>({id:"loc-"+a.id,doc:null,fav:true,bad:false,t:String(a.title||"").slice(0,120)||"Untitled",y:Number.isInteger(a.year)?a.year:"",d:"",w:"",by:me,status:"local",at:+a.at||0,rt:null});
+const okImg=u=>typeof u==="string"&&/^https:\/\/upload\.wikimedia\.org\/[^\s"'<>]+$/.test(u)?u:null;
+const localAdd=a=>({id:"loc-"+a.id,doc:null,fav:true,bad:false,t:String(a.title||"").slice(0,120)||"Untitled",y:Number.isInteger(a.year)?a.year:"",d:typeof a.blurb==="string"?a.blurb.slice(0,300):"",w:"",by:me,status:"local",at:+a.at||0,rt:null,img:okImg(a.img),wiki:typeof a.wiki==="string"?a.wiki.slice(0,200):""});
+async function wikiSearch(q){
+  const u="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=0&gsrlimit=10&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=200&gsrsearch="+encodeURIComponent(q+" film");
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+  try{
+    const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw new Error("http "+r.status);
+    const j=await r.json(),pages=Object.values(j?.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+    return pages.filter(pg=>typeof pg.title==="string"&&/\bfilm\b|\bmovie\b|television special|TV special/i.test(String(pg.description||"")+" "+pg.title)&&!/^List of|film series|franchise|soundtrack|novel|\bsong\b|\balbum\b/i.test(String(pg.description||"")+" "+pg.title)).slice(0,6).map(pg=>{
+      const desc=String(pg.description||""),ym=(pg.title.match(/\((\d{4})[^)]*\)/)||desc.match(/\b(1[89]\d\d|20\d\d)\b/)||[])[1];
+      return {title:pg.title.replace(/\s*\([^)]*(film|movie|TV special)[^)]*\)\s*$/i,"").slice(0,120),year:ym?+ym:null,blurb:desc.slice(0,160),img:okImg(pg.thumbnail?.source),wiki:pg.title.slice(0,200)}});
+  }finally{clearTimeout(t)}
+}
 function syncAdds(){ADDS=(db?DBADDS:LOCAL.map(localAdd)).slice().sort((a,b)=>b.at-a.at)}
 syncAdds();
 const normT=t=>String(t).toLowerCase().replace(/&/g,"and").replace(/^(the|a|an) /,"").replace(/[^a-z0-9]+/g,"");
@@ -543,16 +557,25 @@ function showLocal(q){
 }
 function showPicks(){
   if(!picks.length){$("fRes").innerHTML="";return}
-  const manual=!db||!sampleNs;
+  const manual=!!picks[0].manual;
   $("fRes").innerHTML=(manual?`<p class="sub2">Add your own</p><div class="frow" style="margin-top:8px"><input id="mT" maxlength="120" aria-label="Title" value="${esc(picks[0].title)}"><input id="mY" inputmode="numeric" maxlength="4" aria-label="Year (optional)" placeholder="Year" style="flex:0 1 110px"></div>`
-    :`<p class="sub2">${picks.length>1?"Or add a new one: which did you mean?":"Or add this one?"}</p><div class="choices" role="group" aria-label="Which movie did you mean?">${picks.map((c,i)=>`<button type="button" class="ch" data-pick="${i}" aria-pressed="${pick===i}"><b>${esc(c.title)}${c.year?` (${c.year})`:""}</b><span>${esc(c.blurb||"")}</span></button>`).join("")}</div>`)
+    :`<p class="sub2">${$("fLocal").innerHTML?(picks.length>1?"Or add a new one: which did you mean?":"Or add this one?"):(picks.length>1?"Which one did you mean?":"Is this the one?")}</p><div class="choices" role="group" aria-label="Which movie did you mean?">${picks.map((c,i)=>`<button type="button" class="ch ${c.wiki!==undefined?"wt":""}" data-pick="${i}" aria-pressed="${pick===i}">${c.wiki!==undefined?(c.img?`<img src="${esc(c.img)}" alt="" loading="lazy">`:`<span class="nt"></span>`):""}<div><b>${esc(c.title)}${c.year?` (${c.year})`:""}</b><span>${esc(c.blurb||"")}</span></div></button>`).join("")}</div>`)
   +`<label class="chk"><input type="checkbox" id="fHeart" checked> Also add it to my favorites</label>
-  <div class="frow"><button type="button" class="btn" id="fAdd" ${manual||pick>=0?"":"disabled"}>Add movie</button>${manual?"":`<button type="button" class="btn alt" id="fNone">None of these</button>`}</div>`;
+  <div class="frow"><button type="button" class="btn" id="fAdd" ${manual||pick>=0?"":"disabled"}>Add movie</button>${manual?"":`<button type="button" class="btn alt" id="fNone">None of these</button>`}</div>${picks.some(c=>c.wiki!==undefined)?`<p class="hint">Suggestions from Wikipedia.</p>`:""}`;
 }
 $("fForm").addEventListener("submit",async e=>{
   e.preventDefault();const q=$("fQ").value.trim();if(!q)return fMsg("Type a movie name first.");
   showLocal(q);picks=[];pick=-1;
-  if(!db||!sampleNs){picks=[{title:q,year:null,blurb:""}];pick=0;showPicks();return fMsg(db?"":"Movies you add are saved on this device.")}
+  if(!db||!sampleNs){
+    $("fGo").disabled=true;fMsg("Finding movies that match…");
+    let w=[];try{w=await wikiSearch(q)}catch{}
+    $("fGo").disabled=false;
+    const known=FILMS.concat(ADDS);
+    w=w.filter(c=>!known.some(f=>normT(f.t)===normT(c.title)&&(!c.year||!f.y||Math.abs(f.y-c.year)<=1)));
+    if(w.length){picks=w;pick=-1;showPicks();return fMsg(db?"":"Pick the right one. Movies you add are saved on this device.")}
+    picks=[{title:q,year:null,blurb:"",manual:true}];pick=0;showPicks();
+    return fMsg($("fLocal").innerHTML?"":"No suggestions found; check the title and add it yourself.");
+  }
   showPicks();$("fGo").disabled=true;fMsg("Finding movies that match…");
   try{
     const res=await sampleNs.json(`A family member wants to add a movie (usually Christmas or holiday) to their family movie tracker. They typed: ${JSON.stringify(q)}.
@@ -570,10 +593,15 @@ Return only a JSON array of objects: {"title": string, "year": number, "blurb": 
 aDlg.addEventListener("click",async e=>{
   const lh=e.target.closest("[data-lheart]");if(lh){toggleHeart(lh.dataset.lheart);showLocal($("fQ").value.trim());return}
   const b=e.target.closest("[data-pick]");if(b){pick=+b.dataset.pick;showPicks();return}
-  if(e.target.closest("#fNone")){picks=[];pick=-1;showPicks();fMsg("Try different words, such as the year or an actor's name.");$("fQ").focus();return}
+  if(e.target.closest("#fNone")){picks=[{title:$("fQ").value.trim(),year:null,blurb:"",manual:true}];pick=0;showPicks();fMsg("Type it the way you'd like it to appear, or search again with different words, such as the year or an actor's name.");return}
   if(!e.target.closest("#fAdd"))return;
   const heart=$("fHeart").checked;
-  if(!db||!sampleNs){
+  if(!picks[0]?.manual&&pick>=0&&!db){
+    const c=picks[pick];const a={id:Date.now().toString(36),title:c.title,year:c.year,blurb:c.blurb,img:c.img||null,wiki:c.wiki||"",at:Date.now()};
+    LOCAL=[...LOCAL,a];LS.set("cmt-adds",LOCAL);syncAdds();if(heart)put("loc-"+a.id,{...st(mine,"loc-"+a.id),h:true});
+    aDlg.close();tab="add";LS.set("cmt-tab",tab);render();toast(`Added ${c.title}`);return;
+  }
+  if(picks[0]?.manual){
     const title=($("mT")?.value||"").trim().slice(0,120),yr=parseInt($("mY")?.value,10),year=yr>1890&&yr<2100?yr:null;
     if(!title)return fMsg("Type a title first.");
     if(ADDS.concat(FILMS).some(f=>normT(f.t)===normT(title)&&(!year||!f.y||f.y===year)))return fMsg(`${title} is already on our lists.`);
